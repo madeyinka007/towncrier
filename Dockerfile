@@ -20,7 +20,9 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
     NEXT_PUBLIC_GA_MEASUREMENT_ID=$NEXT_PUBLIC_GA_MEASUREMENT_ID \
     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=$NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME \
     SKIP_ENV_VALIDATION=1
-RUN npm run build
+RUN npm run build \
+ # Images are served by the Cloudinary loader, never Next's optimizer: sharp is dead weight.
+ && rm -rf .next/standalone/node_modules/sharp .next/standalone/node_modules/@img
 # The builder stage doubles as the one-off migration image (`npm run db:migrate`, §13.4).
 
 FROM ${NODE_IMAGE} AS runner

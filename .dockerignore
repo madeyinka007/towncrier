@@ -18,3 +18,8 @@ Dockerfile*
 .dockerignore
 compose.yaml
 note.md
+**/*.test.ts
+**/*.test.tsx
+vitest.*.mts
+playwright.config.ts
+lighthouserc.json
