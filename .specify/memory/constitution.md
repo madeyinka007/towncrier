@@ -1,62 +1,33 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: (unversioned template) → 1.0.0
-Bump rationale: Initial ratification. Every placeholder in the core template has been replaced
-with project-specific governance; there is no prior version to be compatible with.
+Version change: 1.0.0 → 1.1.0
+Bump rationale: MINOR. The JavaScript performance budget is redefined (materially changed
+guidance); no principle is removed and nothing becomes incompatible with existing code.
 
-Modified principles (template slot → adopted title):
-  - [PRINCIPLE_1_NAME] → I. Server-First Rendering
-  - [PRINCIPLE_2_NAME] → II. Strict Layered Architecture
-  - [PRINCIPLE_3_NAME] → III. Data-Driven Content, Never Hardcoded
-  - [PRINCIPLE_4_NAME] → IV. Design System Fidelity
-  - [PRINCIPLE_5_NAME] → V. SEO Is a Build Requirement
-  - Added → VI. Anonymous by Design (No Accounts)
-  - Added → VII. Untrusted Input, Trusted Output
-  - Added → VIII. Performance Budgets Are Enforced
-  - Added → IX. Verified Before Merged
-  - Added → X. Simplicity Over Abstraction
+Modified sections:
+  - Principle VIII (Performance Budgets Are Enforced): the single 150 KB first-load rule is
+    replaced by a gated per-route application budget (≤ 25 KB gzip) plus a measured, ungated
+    framework runtime figure.
+  - §10.3 Performance budgets table: same change; enforcement described.
 
-Added sections:
-  - 1. Purpose and Scope
-  - 3. Technology Standards
-  - 4. Architecture Standards
-  - 5. Design and UX Standards
-  - 6. Data and Database Standards
-  - 7. Content Publishing Standards
-  - 8. Reader Engagement Standards
-  - 9. SEO and Discoverability Standards
-  - 10. Analytics, Performance and Observability Standards
-  - 11. Security Standards
-  - 12. Testing and Quality Standards
-  - 13. Docker and Deployment Standards
-  - 14. Git and CI/CD Standards
-  - 15. Architectural Constraints
-  - 16. Governance (template "Governance" section, numbered)
+Reason (approved by the project owner, December 2, 2026): measured on feature 001, the Next.js 16 +
+React 19 runtime (`rootMainFiles`) is 129 KB gzip, leaving the old 150 KB total budget almost no
+room for the site's own code and making it fail on framework upgrades the team does not control.
+Application JS per route measured 18.8–22.5 KB. See
+specs/001-news-publishing-site/constitution-amendments.md (A2).
 
-Removed sections: none (template [SECTION_2_NAME] / [SECTION_3_NAME] slots expanded into
-sections 3–15).
+Added sections: none. Removed sections: none.
 
 Templates requiring updates:
-  - .specify/templates/plan-template.md      ✅ no edit needed — its "Constitution Check" gate
-                                               reads this file at runtime; plans MUST check
-                                               against §2 principles and §15 constraints.
-  - .specify/templates/spec-template.md      ✅ no edit needed — specs MUST respect §1.3
-                                               (out of scope) and §2 principles.
-  - .specify/templates/tasks-template.md     ✅ no edit needed — task lists MUST include the
-                                               test categories required by §12.
-  - .specify/templates/checklist-template.md ✅ no edit needed.
+  - .specify/templates/plan-template.md      ✅ no edit needed (reads §2/§15 at runtime)
+  - .specify/templates/spec-template.md      ✅ no edit needed
+  - .specify/templates/tasks-template.md     ✅ no edit needed
+  - scripts/ci/check-bundle-size.mjs         ✅ updated to the new rule
+  - specs/001-news-publishing-site/plan.md   ✅ Complexity Tracking entry resolved
 
-Defaults chosen where the brief was silent (amend via §16 if wrong):
-  - Editorial content is managed by operator CLI scripts with DB credentials, not a web admin UI.
-  - Comments are held for moderation (status `pending`) by default.
-  - Search uses PostgreSQL full-text search; no external search service.
-  - Article bodies are stored as Markdown and rendered + sanitized on the server.
-  - Rate limiting uses a PostgreSQL-backed store; no Redis.
-  - CI/CD runs on GitHub Actions; hosting target is any OCI-container host.
-  - Content container max width 1170px; breakpoints 768 / 1024 / 1280 px.
-
-Deferred TODOs: none. Ratification date set to the date this constitution was first adopted.
+Deferred TODOs: amendment A1 (§4.3 `editorial` cache profile clarification) is still awaiting
+the owner's decision.
 -->
 
 # Towncrier Constitution
@@ -276,7 +247,11 @@ approved components.
 - Core Web Vitals targets (p75, mobile): LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1.
 - Lighthouse (mobile, CI) on `/`, a category page and an article page: Performance ≥ 90,
   Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 95.
-- First-load JavaScript per route ≤ 150 KB gzipped.
+- Application JavaScript per route ≤ 25 KB gzipped on first load: everything the route loads
+  except the framework runtime. Next.js components the site opts into (for example `next/image`,
+  `next/script`) count as application code. Legacy `nomodule` polyfills are excluded.
+- The framework runtime (React and the Next.js router: the build manifest's `rootMainFiles`) is
+  measured and reported on every PR but not gated; regressions in it are reviewed on upgrade.
 - All images MUST be rendered through `next/image` with explicit dimensions or `fill` plus a
   sized container.
 
@@ -836,7 +811,8 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 | INP (p75) | ≤ 200 ms | field data |
 | CLS (p75) | ≤ 0.1 | Lighthouse CI |
 | Lighthouse Performance (mobile) | ≥ 90 | CI, fails PR |
-| First-load JS per route (gzip) | ≤ 150 KB | CI bundle check, fails PR |
+| Application JS per route, first load (gzip) | ≤ 25 KB | CI bundle check, fails PR |
+| Framework runtime, first load (gzip) | measured (129 KB at v1.1.0) | CI bundle check, reported only |
 | Server response for cached page | ≤ 200 ms p95 | production monitoring |
 | Any single DB query in a request | ≤ 50 ms p95 at 10k posts | integration test with seeded data |
 
@@ -1185,4 +1161,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-02
