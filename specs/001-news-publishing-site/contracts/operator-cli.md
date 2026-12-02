@@ -12,7 +12,7 @@ Editorial content is managed only through these scripts (constitution §7.1). Th
 
 ## Content
 
-### `post:import <file.md> [--publish | --at <ISO datetime>]`
+### `post:import <file.md> [--publish | --at <ISO datetime>] [--rename-slug <old-slug>]`
 
 Imports a Markdown file with YAML front-matter. If a post with the same slug exists and has never been published, it is updated (an upsert by slug).
 
@@ -39,7 +39,8 @@ seo_description: "…"                       # optional, ≤ 160
 - Body images (`![alt](./x.jpg)`) are uploaded the same way and rewritten to `cloudinary:<public_id>`. An image with empty alt text is rejected.
 - The script computes `word_count` and `tag_text`.
 - Without `--publish` or `--at`, the post is saved as a draft.
-- Changing the slug of a previously published post is refused unless `--rename-slug` is given. With that flag, the old slug is added to `slug_redirects`.
+- A slug only changes through `--rename-slug <old-slug>`. The post found at the old slug is renamed to the front-matter slug; if it was ever published, the old slug is added to `slug_redirects` (308). Renaming onto a slug that is already used is refused. Without the flag, a different slug creates a separate post.
+- Optional front-matter `og_image` (public_id) and `canonical_url` (http/https) set the SEO overrides.
 
 ### Post lifecycle
 
@@ -56,7 +57,7 @@ seo_description: "…"                       # optional, ≤ 160
 
 | Command | Effect |
 |---------|--------|
-| `category:upsert --name <n> [--slug <s>] [--description <d>] [--order <n>] [--nav/--no-nav]` | Create or update a category. Revalidates `nav`. |
+| `category:upsert --name <n> [--slug <s>] [--description <d>] [--order <n>] [--nav/--no-nav] [--seo-title <t>] [--seo-description <d>] [--og-image <public_id>]` | Create or update a category. Revalidates `nav`. |
 | `tag:upsert --name <n>` | Create or update a tag. |
 | `topic:upsert --name <n> [--featured]` | Create or update a topic. |
 | `author:upsert --name <n> [--bio <b>] [--avatar <file>]` | Create or update an author. |

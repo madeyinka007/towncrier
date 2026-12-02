@@ -1,26 +1,343 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---- Named type styles (Locapitol tokens.json › type.groups). New sizes MUST NOT be invented. ---- */
+@utility type-article-title {
+  font-family: var(--font-serif);
+  font-size: var(--text-article-title-fluid);
+  line-height: 1;
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+@utility type-hero-title {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 29.96px;
+  font-weight: 400;
+  letter-spacing: -0.56px;
+}
+@utility type-reply-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 400;
+  letter-spacing: -0.48px;
+}
+@utility type-post-title-lg {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 400;
+  letter-spacing: -0.4px;
+}
+@utility type-post-title-md {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 23.4px;
+  font-weight: 400;
+  letter-spacing: -0.36px;
+}
+@utility type-post-title-sm {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: 20.8px;
+  font-weight: 400;
+  letter-spacing: -0.32px;
+}
+@utility type-body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 400;
+}
+@utility type-body-lg {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+@utility type-content-heading {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 21.4px;
+  font-weight: 600;
+}
+@utility type-views-count {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 20px;
+  font-weight: 600;
+}
+@utility type-menu {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 42px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+@utility type-section-title {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 36px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+@utility type-input {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 300;
+}
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 400;
+}
+@utility type-button {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+@utility type-button-form {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 18.2px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+@utility type-small {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+}
+@utility type-caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 21.6px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+@utility type-meta-author {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14.3px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+@utility type-meta {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+@utility type-category {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 13px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---- Base ---- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-surface);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 21px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  img {
+    display: block;
+    max-width: 100%;
+  }
+  /* Visible focus everywhere (constitution §5.6): 2px heading-colour ring, ≥ 3:1 on white. */
+  :focus-visible {
+    outline: var(--size-focus-ring) solid var(--color-heading);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Article body: sanitized Markdown output (Locapitol ArticleBody). */
+@layer components {
+  .article-content {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  /* Resets use :where() (zero specificity) so the vertical rhythm below always applies. */
+  .article-content :where(p, ul, ol, pre, blockquote, figure) {
+    margin: 0;
+  }
+  .article-content > * + * {
+    margin-top: var(--space-paragraph);
+  }
+  .article-content h2,
+  .article-content h3,
+  .article-content h4 {
+    margin: var(--space-30) 0 var(--space-20);
+    font-family: var(--font-sans);
+    font-size: 20px;
+    line-height: 21.4px;
+    font-weight: 600;
+    color: var(--color-heading);
+  }
+  .article-content h3,
+  .article-content h4 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .article-content ul,
+  .article-content ol {
+    padding: 0;
+  }
+  .article-content ul {
+    list-style: none;
+  }
+  .article-content ol {
+    padding-left: var(--space-20);
+  }
+  .article-content ul > li {
+    position: relative;
+    padding: 0 0 4px var(--space-14);
+  }
+  .article-content ul > li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 10px;
+    width: 5px;
+    height: 5px;
+    border-radius: var(--radius-circle);
+    background: var(--color-accent);
+  }
+  .article-content a {
+    color: var(--color-heading);
+    text-decoration: underline;
+  }
+  .article-content a:hover {
+    color: var(--color-accent);
+  }
+  .article-content blockquote {
+    margin: 0;
+    padding-left: var(--space-16);
+    border-left: var(--size-rule) solid var(--color-accent);
+    font-style: italic;
+  }
+  .article-content pre,
+  .article-content code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    background: var(--color-surface-soft);
+  }
+  .article-content pre {
+    padding: var(--space-14);
+    overflow-x: auto;
+    border: 1px solid var(--color-hairline);
+  }
+  .article-content .article-table {
+    overflow-x: auto;
+  }
+  .article-content table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .article-content th,
+  .article-content td {
+    padding: var(--space-8) var(--space-12);
+    border-bottom: 1px solid var(--color-border-light);
+    text-align: left;
+  }
+  .article-content th {
+    color: var(--color-heading);
+    font-weight: 600;
+  }
+  .article-content > figure {
+    margin-block: var(--space-30);
+  }
+  .article-content figcaption {
+    margin-top: var(--space-8);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--color-meta);
+  }
+}
+
+/* Shimmer shown while thumbnails load (Locapitol jeg-lazyload). */
+@keyframes jeg-lazyload {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 800px 0;
+  }
+}
+
+/* All non-essential motion off under reduced motion (constitution §5.6). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---- Motion utilities from duration tokens (Locapitol › duration) ---- */
+@utility duration-fast {
+  transition-duration: var(--duration-fast);
+}
+@utility duration-base {
+  transition-duration: var(--duration-base);
+}
+@utility duration-slow {
+  transition-duration: var(--duration-slow);
+}
+@utility duration-hero {
+  transition-duration: var(--duration-hero);
+}
+
+/* Hero gradient: transparent → black at 65%, 60% opacity (Locapitol HeroTile). */
+@utility hero-gradient {
+  background: var(--gradient-hero);
+  opacity: var(--opacity-hero-gradient);
+}
+
+/*
+ * Extends a small control's hit area to at least 44×44 px on touch screens without changing its
+ * look (constitution §5.4: "padding may extend the hit area beyond the visual size").
+ */
+@utility touch-target {
+  /* The element must be positioned (relative/absolute) so ::after anchors to it. */
+  @media (pointer: coarse) {
+    &::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--size-touch));
+      height: max(100%, var(--size-touch));
+      transform: translate(-50%, -50%);
+    }
+  }
 }

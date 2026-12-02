@@ -1,0 +1,37 @@
+import { SITE } from "@/config/site";
+
+# Privacy Policy
+
+_Last updated: December 2, 2026_
+
+{SITE.name} is a news website you can read without an account. This page explains what we store when you read, like, comment or subscribe, how long we keep it, and how to ask us to delete it.
+
+## Cookies
+
+| Cookie         | Purpose                                                                                                                                                                        | Lifetime      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| `tc_vid`       | A random, anonymous identifier so a like counts once and a view counts once per day. It is not linked to your name, email or any other personal data.                          | 1 year        |
+| `tc_consent`   | Remembers whether you accepted or declined analytics cookies.                                                                                                                  | 6 months      |
+| `_ga`, `_ga_*` | Google Analytics 4. Set **only after you click Accept** on the cookie banner. Used to count page views and reading activity in aggregate. Advertising features are always off. | Up to 2 years |
+
+You can change your analytics choice at any time with **Cookie settings** at the bottom of every page. Declining analytics does not stop likes or view counts from working.
+
+## What we store
+
+**Likes and views.** We store the anonymous `tc_vid` identifier with the article you liked or viewed, and the date of the view. Daily view records are deleted after 90 days; the article's total view count is kept.
+
+**Comments.** When you comment we store your display name, your comment, an optional email address and the time. Your email is never shown publicly and is used only if a moderator needs to contact you. We do not store your IP address. For spam prevention we store a one-way keyed hash of it, which cannot be turned back into the address. Comments are held for moderation and published only after approval. They are kept while the article is published, or until you ask us to delete them.
+
+**Newsletter.** When you subscribe we store your email address, the date you consented and the page you subscribed from. We keep it until you unsubscribe or ask us to delete it. We do not sell or share your address.
+
+**Rate limiting.** To protect forms from abuse we keep short-lived counters keyed by the same one-way hash. They are deleted within a day.
+
+**Server logs.** Our logs record errors and timings. They never contain your email address, IP address or comment text.
+
+## Your rights
+
+You can ask us to see, correct or delete the personal data we hold about you: your comments, your comment email address, or your newsletter subscription. Email us at the address below. Tell us the email address or display name you used and, for comments, the article. We will respond within 30 days.
+
+## Contact
+
+Privacy requests: <a href={`mailto:${SITE.privacyContactEmail}`}>{SITE.privacyContactEmail}</a>

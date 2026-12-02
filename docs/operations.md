@@ -1,0 +1,50 @@
+# Operations
+
+## Releases
+
+1. Merge to `main`. CI passes and pushes `ghcr.io/<repo>:<sha>`. The Deploy workflow builds the matching migration image, runs migrations with the DDL role, deploys to **staging**, and rolls back automatically if `/api/health` fails.
+2. Verify on staging, including the [Rich Results Test](https://search.google.com/test/rich-results) for an article.
+3. Tag the same commit: `git tag v1.2.3 && git push origin v1.2.3`. After a reviewer approves the `production` environment, the same image is promoted: migrate, deploy, health gate, rollback on failure.
+
+`/api/health` reports the running commit as `version`.
+
+## Scheduled jobs
+
+| Job | Schedule | Command |
+|---|---|---|
+| Prune rate limits and old view events | daily | `npm run prune` |
+| Counter drift check | weekly | `npm run counts:reconcile -- --dry-run` |
+
+Run both from the migration image (`ghcr.io/<repo>:<sha>-migrate`) with `DATABASE_URL` and the other environment variables set.
+
+## Database backups (constitution §11.7)
+
+**Requirement:** automated daily backups kept for at least 7 days, and a tested restore before the first `v1.0.0` release.
+
+**Setup:** use your managed PostgreSQL provider's automated backups.
+- Enable daily snapshots with **7-day (or longer) retention** and point-in-time recovery if available.
+- Keep backups in the same region, encrypted at rest. The database is never exposed publicly.
+- Record the provider, retention and the console location of backups here once configured:
+  - Provider: _to fill in_
+  - Retention: _to fill in_
+  - Point-in-time recovery: _yes/no_
+
+**Restore runbook:**
+1. Restore the latest snapshot (or a point in time) to a **new scratch instance**. Never restore over production.
+2. Point a local checkout at it: set `DATABASE_URL` and `MIGRATION_DATABASE_URL` to the scratch instance.
+3. `npm run db:migrate`. It must report no pending migrations, or apply only newer ones cleanly.
+4. Verify: `npm run post:list -- --status published` shows the expected posts; `npm run counts:reconcile -- --dry-run` reports no drift.
+5. To recover production, the owner decides to either repoint the app's `DATABASE_URL` to the restored instance or copy specific rows back. Record the decision.
+6. Delete the scratch instance.
+
+**Restore drill log** (required before `v1.0.0`):
+
+| Date | Backup restored | Result | By |
+|---|---|---|---|
+| _not yet performed_ | | | |
+
+## Incident checklist
+
+- Site down: check `/api/health`. A 503 means the database is unreachable; check the provider status and connection limits (`DB_POOL_MAX`).
+- Content not updating: run `npm run cache:revalidate -- posts nav`; check `REVALIDATE_SECRET` and `NEXT_PUBLIC_SITE_URL` in the operator's environment.
+- Spam wave: list with `npm run comments:list -- --status pending`; reject or spam in bulk with `npm run comments:moderate -- <ids…> --spam`. Rate limits live in `src/config/rate-limits.ts`.

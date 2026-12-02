@@ -176,3 +176,5 @@ The existing create-next-app files in `src/app/` (`page.tsx`, `layout.tsx`, `glo
 | Item | Why Needed | Simpler Alternative Rejected Because |
 |------|------------|--------------------------------------|
 | Listing caches use a custom `cacheLife("editorial")` profile (revalidate 10 min) instead of `"hours"` for queries that list posts or resolve a post by slug (§4.3 "default") | §7.2 requires scheduled posts to appear within 15 min, and §4.3 states `hours` only as a *default*. A shorter profile on post-visibility queries satisfies both. Content-only data (navigation, categories, tags, article bodies keyed by id) keeps `days`/`hours`. | A cron job that calls `/api/revalidate` when scheduled posts fall due would need host-level scheduling and adds a moving part that, if missed, silently breaks scheduling. Recommend a PATCH amendment to §4.3 noting the exception. |
+| ~~First-load JS over the 150 KB budget on category and article pages~~ **Resolved December 2, 2026** | The owner amended §10.3 (constitution v1.1.0): application JS ≤ 25 KB gzip per route is gated; the framework runtime (129 KB) is reported only. All routes pass (18.8–22.5 KB). | — |
+

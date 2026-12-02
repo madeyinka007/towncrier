@@ -1,0 +1,234 @@
+# Constitution §14.4 — every job is required for merge.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: "26"
+  # Non-secret CI values; real secrets never appear here.
+  SITE_ENV: local
+  NEXT_PUBLIC_SITE_URL: http://localhost:3000
+  NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: demo
+  # Test-only GA ID so E2E can verify consent gating; Google is stubbed in tests.
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: G-E2ETEST01
+  DATABASE_URL: postgres://towncrier_app:app_password@127.0.0.1:5432/towncrier_test
+  MIGRATION_DATABASE_URL: postgres://towncrier_migrator:migrator_password@127.0.0.1:5432/towncrier_test
+  IP_HASH_SECRET: ci-ip-hash-secret-000000000000000000000
+  FORM_SIGNING_SECRET: ci-form-signing-secret-0000000000000000
+  REVALIDATE_SECRET: ci-revalidate-secret-00000000000000000000
+  TRUSTED_PROXY_HEADER: x-real-ip
+  CLOUDINARY_API_KEY: ci
+  CLOUDINARY_API_SECRET: ci
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+
+  lint:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: sh scripts/ci/check-category-literals.sh
+      - run: sh scripts/ci/check-dangerous-html.sh
+      - name: Commit message (PR title)
+        if: github.event_name == 'pull_request'
+        run: echo "${{ github.event.pull_request.title }}" | npx commitlint
+
+  typecheck:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+
+  unit:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm test
+
+  integration:
+    needs: install
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://towncrier_app:app_password@127.0.0.1:5433/towncrier_test
+      MIGRATION_DATABASE_URL: postgres://towncrier_migrator:migrator_password@127.0.0.1:5433/towncrier_test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL 18 with Towncrier roles
+        run: |
+          docker build -t towncrier-postgres:18 docker/postgres
+          docker run -d --name db -p 5433:5432 \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=towncrier_test \
+            -e MIGRATOR_PASSWORD=migrator_password -e APP_PASSWORD=app_password \
+            towncrier-postgres:18
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres -d towncrier_test && break; sleep 1; done
+          sleep 2
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm run test:integration
+      - name: Coverage gate (≥ 80% lines on services and lib, unit + integration)
+        run: npm run test:coverage
+
+  migration-check:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: Schema and migrations are in sync
+        run: |
+          npm run db:generate -- --name ci_drift_check
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "Schema changes without a committed migration:"; git status --porcelain drizzle; exit 1
+          fi
+      - run: npm run db:check
+
+  build:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-build
+          path: .next
+          include-hidden-files: true
+          retention-days: 1
+
+  e2e:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://towncrier_app:app_password@127.0.0.1:5432/towncrier
+      MIGRATION_DATABASE_URL: postgres://towncrier_migrator:migrator_password@127.0.0.1:5432/towncrier
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL 18 with Towncrier roles
+        run: |
+          docker build -t towncrier-postgres:18 docker/postgres
+          docker run -d --name db -p 5432:5432 \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=towncrier \
+            -e MIGRATOR_PASSWORD=migrator_password -e APP_PASSWORD=app_password \
+            towncrier-postgres:18
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres -d towncrier && break; sleep 1; done
+          sleep 2
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: next-build, path: .next }
+      - run: npm run db:setup
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run test:e2e
+        env:
+          E2E_SKIP_DB_SETUP: "1"
+      - name: First-load JS budget (constitution §10.3)
+        run: |
+          npm run start -- -p 3000 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          node scripts/ci/check-bundle-size.mjs http://localhost:3000
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+
+  lighthouse:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgres://towncrier_app:app_password@127.0.0.1:5432/towncrier
+      MIGRATION_DATABASE_URL: postgres://towncrier_migrator:migrator_password@127.0.0.1:5432/towncrier
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start PostgreSQL 18 with Towncrier roles
+        run: |
+          docker build -t towncrier-postgres:18 docker/postgres
+          docker run -d --name db -p 5432:5432 \
+            -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=towncrier \
+            -e MIGRATOR_PASSWORD=migrator_password -e APP_PASSWORD=app_password \
+            towncrier-postgres:18
+          for i in $(seq 1 30); do docker exec db pg_isready -U postgres -d towncrier && break; sleep 1; done
+          sleep 2
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { name: next-build, path: .next }
+      - run: npm run db:setup
+      - run: npm run lhci
+        env:
+          LHCI_BUILD_CONTEXT__CURRENT_HASH: ${{ github.sha }}
+
+  security:
+    needs: install
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm audit --omit=dev --audit-level=high
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    needs: [lint, typecheck, unit, integration, migration-check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ghcr.io/${{ github.repository }}:${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ vars.STAGING_SITE_URL || 'http://localhost:3000' }}
+            NEXT_PUBLIC_GA_MEASUREMENT_ID=${{ vars.GA_MEASUREMENT_ID || '' }}
+            NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=${{ vars.CLOUDINARY_CLOUD_NAME || 'demo' }}

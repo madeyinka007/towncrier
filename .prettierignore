@@ -1,0 +1,14 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+drizzle/
+package-lock.json
+test-results/
+playwright-report/
+.lighthouseci/
+.specify/
+.claude/
+specs/
+*.md
