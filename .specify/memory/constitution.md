@@ -1,33 +1,27 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.0.0 → 1.1.0
-Bump rationale: MINOR. The JavaScript performance budget is redefined (materially changed
-guidance); no principle is removed and nothing becomes incompatible with existing code.
+Version change: 1.1.0 → 1.1.1
+Bump rationale: PATCH. Clarifies §4.3 so it agrees with §7.2; no change in intent and no code
+change required (the implementation already behaves this way).
 
 Modified sections:
-  - Principle VIII (Performance Budgets Are Enforced): the single 150 KB first-load rule is
-    replaced by a gated per-route application budget (≤ 25 KB gzip) plus a measured, ungated
-    framework runtime figure.
-  - §10.3 Performance budgets table: same change; enforcement described.
+  - §4.3 Caching and revalidation: documents the `editorial` cacheLife profile for queries that
+    decide post visibility, short-lived caching of "not found" lookups, and the `trending` tag
+    already used by the trending query (§8.4).
 
-Reason (approved by the project owner, December 2, 2026): measured on feature 001, the Next.js 16 +
-React 19 runtime (`rootMainFiles`) is 129 KB gzip, leaving the old 150 KB total budget almost no
-room for the site's own code and making it fail on framework upgrades the team does not control.
-Application JS per route measured 18.8–22.5 KB. See
-specs/001-news-publishing-site/constitution-amendments.md (A2).
+Reason (approved by the project owner, December 2, 2026; amendment A1 in
+specs/001-news-publishing-site/constitution-amendments.md): §4.3's `hours` default for article
+and category pages could not satisfy §7.2's rule that a post becomes public within 15 minutes of
+its `published_at`.
 
 Added sections: none. Removed sections: none.
 
 Templates requiring updates:
-  - .specify/templates/plan-template.md      ✅ no edit needed (reads §2/§15 at runtime)
-  - .specify/templates/spec-template.md      ✅ no edit needed
-  - .specify/templates/tasks-template.md     ✅ no edit needed
-  - scripts/ci/check-bundle-size.mjs         ✅ updated to the new rule
-  - specs/001-news-publishing-site/plan.md   ✅ Complexity Tracking entry resolved
+  - .specify/templates/*                     ✅ no edit needed
+  - specs/001-news-publishing-site/plan.md   ✅ Complexity Tracking entry already describes this
 
-Deferred TODOs: amendment A1 (§4.3 `editorial` cache profile clarification) is still awaiting
-the owner's decision.
+Deferred TODOs: none.
 -->
 
 # Towncrier Constitution
@@ -365,9 +359,13 @@ New top-level folders under `src/` require a plan-level justification.
 ### 4.3 Caching and revalidation
 
 - Public read queries MUST be cached with Next.js Cache Components (`"use cache"`) and tagged
-  with `cacheTag`: `posts`, `post:<id>`, `category:<id>`, `nav`, `tags`, `topics`.
+  with `cacheTag`: `posts`, `post:<id>`, `category:<id>`, `nav`, `tags`, `topics`, `trending`.
 - Default `cacheLife`: article and category pages `hours`; homepage `minutes`; navigation and
   categories `days`.
+- Exception to the defaults: queries that decide whether a post is visible (post by slug,
+  listings, related, previous/next, sitemap) MUST use the `editorial` profile (stale 5 min,
+  revalidate 10 min, expire 1 day) so §7.2's 15-minute rule holds without a scheduler. A lookup
+  that finds nothing MUST use `seconds`, so a miss is never pinned.
 - Content changes made via operator scripts (§7.1) MUST invalidate affected tags through the
   authenticated revalidation endpoint or script. Caches are invalidated by tag, never by
   redeploy.
@@ -1161,4 +1159,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-02
+**Version**: 1.1.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-02
