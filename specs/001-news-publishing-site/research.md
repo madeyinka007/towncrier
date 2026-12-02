@@ -21,6 +21,9 @@ The constitution fixes the stack and most behavior, so the Technical Context had
   - Hash-based CSP via experimental SRI: Next.js's inline bootstrap scripts change per build and the feature is still experimental, so it is too brittle for a merge gate.
   - Full static prerendering without a nonce: violates §11.2.
 - **Follow-up**: Verify with a Lighthouse CI run in the first implementation PR that cached-page TTFB stays ≤ 200 ms. If not, revisit with an amendment.
+- **Result (December 2, 2026, local production build, warm caches, 20 requests each)**: time to first byte ~3 ms; full document p50 13–16 ms, p95 15–18 ms for `/`, `/category/politics`, an article and `/search`. Well within 200 ms p95 with a per-request nonce, so no amendment is needed.
+- **Lighthouse (mobile, simulated slow 4G, Lighthouse 13)**: Performance 90–93 on `/`, `/category/politics` and an article, Accessibility 100, Best Practices 100, SEO 100 (`is-crawlable` skipped because non-production builds send `noindex` by design), CLS 0, TBT ~140–210 ms. Lab LCP ~2.9–3.5 s; the LCP element is the Cloudinary hero image. Mitigations applied: `fetchpriority="high"` plus eager loading on the single priority image, and a `preconnect` to `res.cloudinary.com`. The §10.3 LCP budget is a field (p75) metric, reported through GA4 Web Vitals once live.
+- **First-load JS (§10.3, 150 KB gzip)**: Next.js 16 plus React 19 framework chunks alone are ~145 KB. After moving Web Vitals, the consent banner, the mobile drawer panel and the article trackers out of first load, and splitting icon glyphs per client component, the routes measure: home 148.9, search 148.1, privacy 147.9, category 150.3, article 151.6 KB. Category and article remain 0.3 and 1.6 KB over; see the Complexity Tracking note in plan.md.
 
 ## R-03: Cache lifetimes vs. the 15-minute scheduled-publish rule
 
@@ -73,7 +76,8 @@ The constitution fixes the stack and most behavior, so the Technical Context had
   - **Link count**: count `https?://` and `www.` occurrences; more than 2 marks the comment as spam.
   - **Duplicates**: for the same post, reject the same normalized body hash within 24 h.
 - **Rationale**: These are the five measures §8.5 requires, with no third-party CAPTCHA. Silently accepting obvious bots, rather than telling them they failed, gives them no feedback to adapt to.
-- **No-JS**: The comment form is a plain `<form action={submitCommentAction}>`. Without JavaScript, Next.js posts the action and re-renders the page with the result, so errors and success are visible. The signed timestamp is rendered on the server, so it works without JavaScript too.
+- **No-JS**: The comment form is a plain `<form action={submitCommentAction}>`. The signed timestamp is rendered on the server, so it works without JavaScript too.
+- **No-JS result display (implementation finding)**: a native submission runs the action, but the action state of a Client Component form is not rendered in the response. So the action uses Post/Redirect/Get when the request carries no `Next-Action` header (a native POST): it redirects to `/article/{slug}?comment=pending|invalid|rate-limited|error`, and the page server-renders the matching notice. JavaScript users keep the in-place state with field errors and preserved values. Refreshing never resubmits.
 
 ## R-08: View counting and bot filtering
 
@@ -85,6 +89,7 @@ The constitution fixes the stack and most behavior, so the Technical Context had
 - **Decision**: Operator scripts run outside the Next.js process, so they cannot call `revalidateTag` directly. Instead they `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` and `{ "tags": [...] }`. The handler compares the secret in constant time (`crypto.timingSafeEqual`), validates tags against an allowlist pattern (`posts`, `post:<uuid>`, `category:<uuid>`, `nav`, `tags`, `topics`, `trending`), then calls `revalidateTag(tag, { expire: 0 })` for immediate expiry.
 - **Note**: In Next.js 16 the second argument to `revalidateTag` is required. Confirm the exact signature against the installed 16.4 docs when implementing.
 - **Failure mode**: If the site is unreachable, the script prints a warning. The change still appears within 15 min through R-03.
+- **Observed (implementation, Next.js 16.4.6)**: the `revalidateTag(tag, { expire: 0 })` signature is confirmed by the bundled docs. In practice the first request after invalidation can still receive the previous render, and the request after that is fresh. That is well within the 15-minute rule; E2E tests poll briefly instead of asserting on the very next request.
 
 ## R-10: Analytics with consent
 
@@ -149,3 +154,15 @@ The constitution fixes the stack and most behavior, so the Technical Context had
   - Scripts, and the services they call, use only uncached query functions. `"use cache"` functions with `cacheLife`/`cacheTag` are called only from pages, because those APIs need the Next.js runtime.
 - **Rationale**: This keeps the real guard in place, so a client component that accidentally imports server code still fails the build, while letting the same modules run in scripts and tests.
 - **Alternatives considered**: Aliasing `server-only` to an empty module in scripts and tests also works, but it hides genuine client-import mistakes in test runs, so it was rejected.
+
+## R-17: HTTP status codes decided before streaming (route gate)
+
+- **Problem found during implementation**: with Cache Components, Next.js starts the response (status 200) before a page can call `notFound()` or `permanentRedirect()`. The not-found UI still renders, but the status stays 200, which breaks constitution §4.4 (real 404s), §7.2 (410 for archived) and §9.2/§9.5 (308s).
+- **Decision**: `src/proxy.ts` asks `src/server/services/route-gate.ts` about `/article/*` and `/category/*` URLs before rendering. The gate keeps an in-process snapshot of article states, slug redirects and per-category public counts, refreshed every 5 minutes, or at most every 30 seconds when a URL is unknown (so a newly published post appears within seconds). It answers 404 (by rewriting to an unmatched path, which renders the branded not-found page with a real 404), 410 (archived), or 308 (retired slug, `?page=1`). A future `published_at` is compared at request time, so scheduled posts become visible exactly on time. Pages keep their own `notFound()` and redirect calls as a second line of defence.
+- **Alternatives considered**: disabling Cache Components is not allowed (§3.1). Per-request database lookups in the proxy would add a query to every article view.
+
+## R-18: Sitemap and robots at request time; default social image as a static file
+
+- **Sitemap**: `generateSitemaps` decides the chunk list at build time, which needs the database during `next build` and fixes the count at build time. Instead, `/sitemap.xml` is a route handler that runs at request time from cached queries. Up to 45,000 public posts it returns one `urlset`; above that, a sitemap index of `/sitemaps/static.xml` and `/sitemaps/{n}.xml`. This keeps the §9.4 split rule; builds need no database.
+- **Robots**: `robots.ts` calls `connection()` so the running environment's `SITE_ENV` decides, not the build environment's.
+- **Default social image**: a root `opengraph-image` file would take priority over page metadata and could replace article images. The default 1200×630 image is therefore a static file (`public/brand/og-default.png`, rendered from the brand logo), used only when a page has no image of its own.

@@ -1,0 +1,168 @@
+/*
+ * Towncrier design tokens — the single declaration of every design value (constitution §5.2).
+ *
+ * Source of truth: the Locapitol design system (tokens.json, v1). Names mirror tokens.json,
+ * prefixed by family where the constitution asks for it (`--color-accent`, `--space-30`).
+ * Values are copied verbatim; if the design system changes, update this file and nothing else.
+ *
+ * The final section ("Towncrier layout tokens") holds geometry the constitution or the
+ * Locapitol component stylesheet fixes but tokens.json does not name. Each says where it is from.
+ */
+
+@theme static {
+  /* Reset every Tailwind default scale so only brand tokens exist (constitution §5.2). */
+  --color-*: initial;
+  --spacing: initial;
+  --spacing-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --font-weight-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --breakpoint-*: initial;
+  --container-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+  --blur-*: initial;
+  --perspective-*: initial;
+  --aspect-*: initial;
+  /* ---- Colour (Locapitol tokens.json › color, light theme only — no dark mode, §IV) ---- */
+  --color-accent: #2845d6;
+  --color-accent-border: #2f8cf6;
+  --color-on-accent: #ffffff;
+  --color-heading: #000000;
+  --color-body: #555555;
+  --color-meta: #757575;
+  --color-muted: #999999; /* decorative only, 2.8:1 */
+  --color-faint: #cacaca; /* decorative only */
+  --color-disabled: #e3e3e3; /* decorative only */
+  --color-surface: #ffffff;
+  --color-surface-soft: #fafafa;
+  --color-surface-hover: #f5f5f5;
+  --color-surface-placeholder: #f7f7f7;
+  --color-ink-dark: #111111;
+  --color-ink-dark-2: #212121;
+  --color-border: #e0e0e0;
+  --color-border-light: #eeeeee;
+  --color-border-nav: #e8e8e8;
+  --color-hairline: rgba(0, 0, 0, 0.06);
+  --color-hairline-on-dark: rgba(255, 255, 255, 0.15);
+  --color-social-facebook: #45629f;
+  --color-social-x: #000000;
+  --color-social-pinterest: #cf2830;
+  --color-social-linkedin: #0083bb;
+  --color-social-youtube: #c61d23;
+  --color-social-instagram: #e4405f;
+
+  /* ---- Type families (tokens.json › type.families; faces self-hosted via next/font, §5.3) ---- */
+  --font-serif: var(--font-cardo), sans-serif;
+  --font-sans: var(--font-public-sans), Helvetica, Arial, sans-serif;
+
+  /* ---- Spacing (tokens.json › spacing) ---- */
+  --space-2: 2px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-30: 30px;
+  --space-40: 40px;
+
+  /* ---- Radius (tokens.json › radius) ---- */
+  --radius-none: 0px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+
+  /* ---- Shadow (tokens.json › shadow) — the only shadow; filled-button hover only ---- */
+  --shadow-press: inset 0 0 0 100px rgba(0, 0, 0, 0.15);
+
+  /* ---- Size (tokens.json › size) ---- */
+  --size-pager: 32px;
+  --size-input: 36px;
+  --size-share: 38px;
+  --size-button: 40px;
+  --size-navbar: 42px;
+  --size-slider-nav: 50px;
+  --size-heading-bar: 30px;
+  --size-readmore-rule: 40px;
+
+  /* ---- Motion (tokens.json › duration, easing) ---- */
+  --duration-fast: 0.1s;
+  --duration-base: 0.2s;
+  --duration-slow: 0.3s;
+  --duration-hero: 0.35s;
+  --duration-zoom: 2s;
+  --ease-drawer: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-overlay: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* ---- Towncrier layout tokens ---- */
+  /* Content container and gutters (constitution §5.4). */
+  --size-container: 1170px;
+  --space-container: 15px;
+  /* Breakpoints (constitution §5.4): sm < 768 ≤ md < 1024 ≤ lg < 1280 ≤ xl. */
+  --breakpoint-md: 48rem; /* 768px */
+  --breakpoint-lg: 64rem; /* 1024px */
+  --breakpoint-xl: 80rem; /* 1280px */
+  /* Masthead geometry (Locapitol bundle.css .lc-header__mid, .lc-header__logo img). */
+  --size-masthead: 70px;
+  --size-logo: 42px;
+  --size-logo-footer: 26px;
+  /* List-card thumbnail width (bundle.css .lc-card--list .lc-thumb). */
+  --size-list-thumb: 120px;
+  /* Comment textarea height (bundle.css textarea.lc-input). */
+  --size-textarea: 184px;
+  /* Minimum touch target on touch viewports (constitution §5.4). */
+  --size-touch: 44px;
+  /* Reading-progress bar and focus ring (bundle.css .lc-progress, .lc-btn:focus-visible). */
+  --size-progress: 4px;
+  --size-focus-ring: 2px;
+  --size-rule: 2px;
+  --size-rule-grown: 60px;
+  /* Text over photos: white on the hero gradient (bundle.css .lc-hero__content). */
+  --color-on-dark: #ffffff;
+  --gradient-hero: linear-gradient(to bottom, transparent 0, #000 65%, #000);
+  --opacity-hero-gradient: 0.6;
+  /* Article title scales down on small screens, min 28px (constitution §5.3). */
+  --text-article-title-fluid: clamp(28px, 4vw + 12px, 38px);
+  /* Article paragraph rhythm (Locapitol ArticleBody: paragraphs 17.5px apart). */
+  --space-paragraph: 17.5px;
+
+  /* ---- Tailwind utility aliases (same values, Tailwind's namespace names) ---- */
+  --spacing-0: 0px;
+  --spacing-2: var(--space-2);
+  --spacing-6: var(--space-6);
+  --spacing-8: var(--space-8);
+  --spacing-12: var(--space-12);
+  --spacing-14: var(--space-14);
+  --spacing-16: var(--space-16);
+  --spacing-20: var(--space-20);
+  --spacing-22: var(--space-22);
+  --spacing-24: var(--space-24);
+  --spacing-30: var(--space-30);
+  --spacing-40: var(--space-40);
+  --spacing-container: var(--space-container);
+  --spacing-pager: var(--size-pager);
+  --spacing-input: var(--size-input);
+  --spacing-share: var(--size-share);
+  --spacing-button: var(--size-button);
+  --spacing-navbar: var(--size-navbar);
+  --spacing-heading-bar: var(--size-heading-bar);
+  --spacing-readmore-rule: var(--size-readmore-rule);
+  --spacing-masthead: var(--size-masthead);
+  --spacing-logo: var(--size-logo);
+  --spacing-logo-footer: var(--size-logo-footer);
+  --spacing-list-thumb: var(--size-list-thumb);
+  --spacing-textarea: var(--size-textarea);
+  --spacing-touch: var(--size-touch);
+  --spacing-progress: var(--size-progress);
+  --spacing-rule: var(--size-rule);
+  --container-content: var(--size-container);
+  --aspect-card: 3 / 2;
+}
