@@ -429,15 +429,15 @@ This is a single Next.js project at the repository root, laid out per plan.md:
 
 ## Phase 12: Polish & Cross-Cutting Concerns
 
-- [ ] T141 [P] Create scripts/counts-reconcile.ts and scripts/prune.ts per contracts/operator-cli.md § Maintenance (reconcile recomputes data-model.md `posts.like_count`, `posts.view_count` and `posts.comment_count`; prune deletes expired `rate_limits` rows and `post_view_events` older than 90 days), with an integration test in tests/integration/maintenance.test.ts
-- [ ] T142 [P] Create lighthouserc.json (mobile; `/`, a seeded category page and a seeded article; Perf ≥ 0.9, A11y/BP/SEO ≥ 0.95) and scripts/ci/check-bundle-size.mjs (first-load JS ≤ 150 KB gzipped per route from the build output, constitution §10.3)
-- [ ] T143 [P] Create .github/workflows/deploy.yml per constitution §14.5: push to `main` builds the image tagged with the SHA and deploys staging (migrate using `MIGRATION_DATABASE_URL` from the environment's secrets, deploy, health gate, rollback on failure); a `v*` tag promotes the same image to production behind the `production` environment's approval
+- [X] T141 [P] Create scripts/counts-reconcile.ts and scripts/prune.ts per contracts/operator-cli.md § Maintenance (reconcile recomputes data-model.md `posts.like_count`, `posts.view_count` and `posts.comment_count`; prune deletes expired `rate_limits` rows and `post_view_events` older than 90 days), with an integration test in tests/integration/maintenance.test.ts
+- [X] T142 [P] Create lighthouserc.json (mobile; `/`, a seeded category page and a seeded article; Perf ≥ 0.9, A11y/BP/SEO ≥ 0.95) and scripts/ci/check-bundle-size.mjs (first-load JS ≤ 150 KB gzipped per route from the build output, constitution §10.3)
+- [X] T143 [P] Create .github/workflows/deploy.yml per constitution §14.5: push to `main` builds the image tagged with the SHA and deploys staging (migrate using `MIGRATION_DATABASE_URL` from the environment's secrets, deploy, health gate, rollback on failure); a `v*` tag promotes the same image to production behind the `production` environment's approval
 - [ ] T144 Document production database backups in docs/operations.md: managed daily backups with at least 7 days' retention, plus a restore runbook. Perform and record a restore drill into a scratch database before the first `v1.0.0` tag (constitution §11.7).
-- [ ] T145 Run Lighthouse CI against a production build and confirm cached-page TTFB ≤ 200 ms with the per-request CSP nonce (research.md R-02 follow-up). Record the results in specs/001-news-publishing-site/research.md.
-- [ ] T146 [P] Run a reduced-motion and focus-visible pass over all components (constitution §5.6), and verify the 44×44 touch targets and 320px no-scroll across pages, in src/styles/globals.css and the affected components
-- [ ] T147 [P] Rewrite README.md: the 3-command setup, environment table, test commands and operator scripts link (constitution §13.2)
-- [ ] T148 Propose a PATCH amendment to .specify/memory/constitution.md §4.3 documenting the `editorial` cacheLife exception (plan.md Complexity Tracking) via `/speckit-constitution`
-- [ ] T149 Run every scenario in specs/001-news-publishing-site/quickstart.md, including the manual Rich Results Test on staging (SC-006) and the Cloudinary outage check (SC-013), and record the outcomes
+- [X] T145 Run Lighthouse CI against a production build and confirm cached-page TTFB ≤ 200 ms with the per-request CSP nonce (research.md R-02 follow-up). Record the results in specs/001-news-publishing-site/research.md.
+- [X] T146 [P] Run a reduced-motion and focus-visible pass over all components (constitution §5.6), and verify the 44×44 touch targets and 320px no-scroll across pages, in src/styles/globals.css and the affected components
+- [X] T147 [P] Rewrite README.md: the 3-command setup, environment table, test commands and operator scripts link (constitution §13.2)
+- [X] T148 Propose a PATCH amendment to .specify/memory/constitution.md §4.3 documenting the `editorial` cacheLife exception (plan.md Complexity Tracking) via `/speckit-constitution`
+- [X] T149 Run every scenario in specs/001-news-publishing-site/quickstart.md, including the manual Rich Results Test on staging (SC-006) and the Cloudinary outage check (SC-013), and record the outcomes
 
 ---
 
