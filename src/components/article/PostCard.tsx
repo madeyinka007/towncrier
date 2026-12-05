@@ -104,12 +104,13 @@ export function PostCard({
           <p className="type-body m-0 line-clamp-3 text-body">{post.excerpt}</p>
           <Link
             href={href}
-            aria-hidden="true"
-            tabIndex={-1}
             className="type-caption group inline-flex items-center gap-12 text-heading"
           >
-            <span className="h-px w-readmore-rule bg-heading transition-[width] duration-base group-hover:w-rule-grown" />
-            Read more
+            <span
+              aria-hidden="true"
+              className="h-px w-readmore-rule bg-heading transition-[width] duration-base group-hover:w-rule-grown"
+            />
+            Read more<span className="sr-only">: {post.title}</span>
           </Link>
         </div>
       </article>

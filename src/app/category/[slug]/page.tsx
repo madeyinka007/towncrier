@@ -118,7 +118,8 @@ export default async function CategoryPage(props: Props) {
                 <HeroTile post={bigTile} priority headingLevel="h2" />
               </li>
               {smallTiles.map((post) => (
-                <li key={post.id}>
+                // Phones show only the lead tile, so the page's one preloaded image is its LCP.
+                <li key={post.id} className="hidden md:block">
                   <HeroTile post={post} size="small" headingLevel="h2" className="h-full" />
                 </li>
               ))}

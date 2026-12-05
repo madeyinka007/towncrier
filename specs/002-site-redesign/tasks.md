@@ -173,7 +173,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - What's new with the Community and `NewsletterForm` (source `home`) sidebar
   - metadata from T022: page ≥ 2 is `noindex, follow`, self-canonical, title suffix "— Page N"
   - keep `WebSite` and `Organization` JSON-LD
-- [ ] T041 [US1] Add `/` to the bundle-size check in scripts/ci/check-bundle-size.mjs if it isn't already measured, and confirm the HighlightSliderControls island keeps `/` within 25 KB app JS (SC-004)
+- [X] T041 [US1] Add `/` to the bundle-size check in scripts/ci/check-bundle-size.mjs if it isn't already measured, and confirm the HighlightSliderControls island keeps `/` within 25 KB app JS (SC-004)
 
 **Checkpoint**: The homepage matches the Home screen and is independently shippable with US7.
 
@@ -477,7 +477,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 - [X] T109 [P] Create scripts/ci/check-launch.sh. It fails while `SITE.termsDraft` is true or `SITE.privacyContactEmail` ends in `.example`. Run it only in the production job of .github/workflows/deploy.yml (research R-33)
 - [X] T110 [P] Add a no-JS project, or no-JS specs, in tests/e2e/ covering Highlights, sort, the author filter, Load more and every new form (SC-006)
 - [X] T111 [P] Update README.md (new pages, operator scripts, the flag) and docs/operations.md (handling tips: `tips:list`, `tips:mark`, `tips:delete`; `settings:set`; topic key stories; author role and joined year)
-- [ ] T112 Release A gate: run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run test:e2e`, `npm run build`, `node scripts/ci/check-bundle-size.mjs` and `npm run lhci` with the flag off, and fix any failure
+- [X] T112 Release A gate: run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run test:e2e`, `npm run build`, `node scripts/ci/check-bundle-size.mjs` and `npm run lhci` with the flag off, and fix any failure
 - [ ] T113 Release A gate: run quickstart.md section 1 (A1–A13) manually at 375px and 1280px and record the results in the PR
 - [ ] T114 Release A gate: do the SC-001 side-by-side review of the Home, Article, Category, Topic, Tag and Author screens against the design canvas. List any differences in the PR for the design owner's sign-off
 - [ ] T115 Release B gate: with `FEATURE_READER_ACCOUNTS=true` and `EMAIL_TRANSPORT=outbox`, run the full CI suite plus quickstart.md section 2 (B1–B11), and confirm tests/e2e/leakage.spec.ts passes (SC-009)
