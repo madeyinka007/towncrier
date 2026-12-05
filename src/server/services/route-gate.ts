@@ -3,10 +3,14 @@ import { logger } from "@/lib/logger";
 import { isValidSlug } from "@/lib/slug";
 import {
   listArticleStates,
+  listAuthorPublicCounts,
   listCategoryPublicCounts,
   listRedirects,
+  listTagPublicCounts,
+  listTopicPublicCounts,
   type ArticleState,
 } from "@/server/queries/route-gate";
+import { HOME_TOP_GRID_SIZE, PAGE_SIZES } from "./page-sizes";
 
 /**
  * Decides HTTP status for article and category URLs BEFORE rendering (research.md R-17).
@@ -16,7 +20,7 @@ import {
  * The snapshot refreshes every 5 minutes, and at most every 30 seconds when a URL is unknown,
  * so new posts appear within seconds and visibility changes within the 15-minute rule.
  */
-export const CATEGORY_PAGE_SIZE = 12;
+export const CATEGORY_PAGE_SIZE = PAGE_SIZES.category;
 const TTL_MS = 5 * 60 * 1000;
 const MISS_REFRESH_MS = 30 * 1000;
 
@@ -24,6 +28,9 @@ interface Snapshot {
   articles: Map<string, ArticleState>;
   redirects: Map<string, string>;
   categories: Map<string, number>;
+  topics: Map<string, number>;
+  tags: Map<string, number>;
+  authors: Map<string, number>;
   loadedAt: number;
 }
 
@@ -32,15 +39,23 @@ let inflight: Promise<Snapshot | null> | null = null;
 
 async function load(): Promise<Snapshot | null> {
   try {
-    const [articles, redirects, cats] = await Promise.all([
+    const [articles, redirects, cats, topicCounts, tagCounts, authorCounts] = await Promise.all([
       listArticleStates(),
       listRedirects(),
       listCategoryPublicCounts(),
+      listTopicPublicCounts(),
+      listTagPublicCounts(),
+      listAuthorPublicCounts(),
     ]);
+    const toMap = (rows: Array<{ slug: string; publicCount: number }>) =>
+      new Map(rows.map((c) => [c.slug, c.publicCount]));
     snapshot = {
       articles: new Map(articles.map((a) => [a.slug, a])),
       redirects: new Map(redirects.map((r) => [r.fromSlug, r.toSlug])),
-      categories: new Map(cats.map((c) => [c.slug, c.publicCount])),
+      categories: toMap(cats),
+      topics: toMap(topicCounts),
+      tags: toMap(tagCounts),
+      authors: toMap(authorCounts),
       loadedAt: Date.now(),
     };
     return snapshot;
@@ -92,21 +107,59 @@ export async function gateArticle(slug: string, now = Date.now()): Promise<GateD
   return { kind: "not-found" };
 }
 
-export async function gateCategory(slug: string, rawPage: string | null): Promise<GateDecision> {
+/** `?page=` check shared by every paginated route: malformed → 404, `1` → 308 to the bare URL. */
+function checkRawPage(rawPage: string | null, bareLocation: string): GateDecision | number {
+  if (rawPage === null) return 1;
+  if (!/^\d{1,5}$/.test(rawPage)) return { kind: "not-found" };
+  const page = Number(rawPage);
+  if (page < 1) return { kind: "not-found" };
+  if (page === 1) return { kind: "redirect", location: bareLocation };
+  return page;
+}
+
+type TermMap = "categories" | "topics" | "tags" | "authors";
+
+async function gateListing(
+  map: TermMap,
+  basePath: string,
+  pageSize: number,
+  slug: string,
+  rawPage: string | null,
+): Promise<GateDecision> {
   if (!isValidSlug(slug)) return { kind: "not-found" };
-  if (rawPage !== null) {
-    if (!/^\d{1,5}$/.test(rawPage)) return { kind: "not-found" };
-    const page = Number(rawPage);
-    if (page < 1) return { kind: "not-found" };
-    if (page === 1) return { kind: "redirect", location: `/category/${slug}` };
-  }
+  const page = checkRawPage(rawPage, `${basePath}/${slug}`);
+  if (typeof page !== "number") return page;
   let snap = await current();
-  if (snap && !snap.categories.has(slug)) snap = await current(MISS_REFRESH_MS);
+  if (snap && !snap[map].has(slug)) snap = await current(MISS_REFRESH_MS);
   if (!snap) return { kind: "pass" };
-  const total = snap.categories.get(slug);
+  const total = snap[map].get(slug);
   if (total === undefined) return { kind: "not-found" };
-  const page = rawPage === null ? 1 : Number(rawPage);
-  const lastPage = Math.max(1, Math.ceil(total / CATEGORY_PAGE_SIZE));
+  const lastPage = Math.max(1, Math.ceil(total / pageSize));
   if (page > lastPage) return { kind: "not-found" };
   return { kind: "pass" };
+}
+
+export const gateCategory = (slug: string, rawPage: string | null) =>
+  gateListing("categories", "/category", PAGE_SIZES.category, slug, rawPage);
+
+/** Topic, tag and author pages: unknown or empty terms and out-of-range pages are 404 (R-29). */
+export const gateTopic = (slug: string, rawPage: string | null) =>
+  gateListing("topics", "/topic", PAGE_SIZES.topic, slug, rawPage);
+export const gateTag = (slug: string, rawPage: string | null) =>
+  gateListing("tags", "/tag", PAGE_SIZES.tag, slug, rawPage);
+export const gateAuthor = (slug: string, rawPage: string | null) =>
+  gateListing("authors", "/author", PAGE_SIZES.author, slug, rawPage);
+
+/** Homepage "Latest news" pages (`/?page=N`), which exclude the top grid (research.md R-31). */
+export async function gateHome(rawPage: string | null, now = Date.now()): Promise<GateDecision> {
+  const page = checkRawPage(rawPage, "/");
+  if (typeof page !== "number") return page;
+  if (page === 1) return { kind: "pass" };
+  const snap = await current();
+  if (!snap) return { kind: "pass" };
+  let publicCount = 0;
+  for (const article of snap.articles.values()) if (isPublic(article, now)) publicCount += 1;
+  const listed = Math.max(0, publicCount - HOME_TOP_GRID_SIZE);
+  const lastPage = Math.max(1, Math.ceil(listed / PAGE_SIZES.home));
+  return page > lastPage ? { kind: "not-found" } : { kind: "pass" };
 }

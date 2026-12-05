@@ -24,4 +24,8 @@ export const SITE = {
   social: {} as { x?: string; facebook?: string; linkedin?: string },
   /** Address for privacy and deletion requests. Placeholder (reserved .example domain) — replace before launch. */
   privacyContactEmail: "privacy@towncrier.example",
+  /** Terms of Use path and draft flag (research.md R-33). The production deploy refuses to run
+   * while `termsDraft` is true (scripts/ci/check-launch.sh). */
+  termsPath: "/terms",
+  termsDraft: true,
 } as const;

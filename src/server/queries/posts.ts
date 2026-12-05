@@ -89,6 +89,13 @@ const clampLimit = (limit: number) => Math.max(1, Math.min(MAX_PAGE_SIZE, Math.f
 
 export type PostDetail = PostSummary & {
   categoryId: string;
+  authorId: string;
+  authorBio: string | null;
+  authorRole: string | null;
+  authorAvatarPublicId: string | null;
+  /** Feature 002: shown under the headline (falls back to the excerpt) and as the photo caption. */
+  standfirst: string | null;
+  leadCaption: string | null;
   bodyMarkdown: string;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -101,6 +108,12 @@ export async function findPublicPostBySlug(slug: string): Promise<PostDetail | n
     .select({
       ...summaryColumns,
       categoryId: posts.categoryId,
+      authorId: posts.authorId,
+      authorBio: authors.bio,
+      authorRole: authors.role,
+      authorAvatarPublicId: authors.avatarPublicId,
+      standfirst: posts.standfirst,
+      leadCaption: posts.leadCaption,
       bodyMarkdown: posts.bodyMarkdown,
       seoTitle: posts.seoTitle,
       seoDescription: posts.seoDescription,
@@ -121,7 +134,7 @@ export async function getPublicPostBySlug(slug: string): Promise<PostDetail | nu
   cacheTag("posts");
   const post = await findPublicPostBySlug(slug);
   if (post) {
-    cacheTag(`post:${post.id}`, `category:${post.categoryId}`);
+    cacheTag(`post:${post.id}`, `category:${post.categoryId}`, `author:${post.authorId}`);
   } else {
     // Never pin a miss: a scheduled post must render as soon as its time passes (§7.2).
     cacheLife("seconds");
@@ -272,6 +285,7 @@ export async function countPostsByCategory(categoryId: string): Promise<number> 
 export async function findTrendingPosts(
   limit: number,
   now: Date = new Date(),
+  filter?: SQL,
 ): Promise<PostSummary[]> {
   const since = new Date(now.getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
   const views = db
@@ -286,7 +300,7 @@ export async function findTrendingPosts(
     .innerJoin(views, eq(views.postId, posts.id))
     .innerJoin(categories, eq(categories.id, posts.categoryId))
     .innerJoin(authors, eq(authors.id, posts.authorId))
-    .where(publishedPostsWhere())
+    .where(filter ? and(publishedPostsWhere(), filter) : publishedPostsWhere())
     .orderBy(desc(views.views), desc(posts.publishedAt))
     .limit(clampLimit(limit));
 }
@@ -379,3 +393,59 @@ export async function getPublicPostCount() {
 export function publicSummaryQuery(where?: SQL) {
   return summaryQuery().where(where ? and(publishedPostsWhere(), where) : publishedPostsWhere());
 }
+
+// ---------------------------------------------------------------------------------------------
+// Generic paginated listings (feature 002: category, topic, tag, author; research.md R-29)
+// ---------------------------------------------------------------------------------------------
+
+export type ListingOrder = "newest" | "most-read" | "oldest";
+
+const orderFor = (sort: ListingOrder) => {
+  switch (sort) {
+    // "Most read" as a sort option orders by all-time views (research.md R-29).
+    case "most-read":
+      return [desc(posts.viewCount), desc(posts.publishedAt), desc(posts.id)];
+    case "oldest":
+      return [sql`${posts.publishedAt} asc`, sql`${posts.id} asc`];
+    default:
+      return [desc(posts.publishedAt), desc(posts.id)];
+  }
+};
+
+/** One page of public posts matching `where`, in the given order (pagination is stable by id). */
+export async function findPublicPostsPage(input: {
+  where?: SQL;
+  sort?: ListingOrder;
+  page: number;
+  pageSize: number;
+}): Promise<PostSummary[]> {
+  const size = clampLimit(input.pageSize);
+  return publicSummaryQuery(input.where)
+    .orderBy(...orderFor(input.sort ?? "newest"))
+    .limit(size)
+    .offset((Math.max(1, input.page) - 1) * size);
+}
+
+export async function countPublicPostsWhere(where?: SQL): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(posts)
+    .where(where ? and(publishedPostsWhere(), where) : publishedPostsWhere());
+  return row?.total ?? 0;
+}
+
+/** Post ids in a topic or with a tag, for use as a `where` filter. */
+export const inTopic = (topicId: string): SQL =>
+  inArray(
+    posts.id,
+    db.select({ id: postTopics.postId }).from(postTopics).where(eq(postTopics.topicId, topicId)),
+  );
+
+export const withTag = (tagId: string): SQL =>
+  inArray(
+    posts.id,
+    db.select({ id: postTags.postId }).from(postTags).where(eq(postTags.tagId, tagId)),
+  );
+
+export const inCategory = (categoryId: string): SQL => eq(posts.categoryId, categoryId);
+export const byAuthor = (authorId: string): SQL => eq(posts.authorId, authorId);

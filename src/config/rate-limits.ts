@@ -6,6 +6,12 @@ export const RATE_LIMITS = {
   newsletter: { limit: 5, windowSeconds: 60 * 60 },
   search: { limit: 30, windowSeconds: 60 },
   view: { limit: 120, windowSeconds: 60 * 60 },
+  // Feature 002 (data-model.md "Rate-limit actions")
+  tip: { limit: 3, windowSeconds: 60 * 60 },
+  sign_in_ip: { limit: 5, windowSeconds: 60 * 60 },
+  sign_in_email: { limit: 3, windowSeconds: 60 * 60 },
+  account_write: { limit: 60, windowSeconds: 60 },
+  load_more: { limit: 60, windowSeconds: 60 },
 } as const;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;

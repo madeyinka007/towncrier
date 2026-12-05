@@ -125,7 +125,7 @@ Decisions made while planning feature 002. Numbering continues from feature 001 
   - **"Just in" ticker**: pure CSS. A marquee animation runs on a duplicated list whose copy is `aria-hidden` and `inert`. It pauses on `:hover` and `:focus-within`. Under `prefers-reduced-motion: reduce` it becomes a static horizontally scrollable list. No JS.
   - **Highlights**: a CSS scroll-snap track. Previous and Next are anchor links to `#highlight-n`, which work without JS. A small client island (about 1.5 KB) upgrades them to buttons with `aria-live` announcements and keyboard and swipe support.
   - **Tag "Load more"**: without JS it is a link to `?page=N+1`. With JS, a client island calls a Server Action, `loadMoreTagPosts(slug, sort, page)`, that returns rendered `PostCard` elements, appends them and moves focus to the first new card. No card markup is duplicated on the client.
-  - **Sort and filter controls**: a `<form method="get">` with a `<select>` and a submit button. A tiny island auto-submits on change when JS is on.
+  - **Sort and filter controls**: `Chip` links (Newest / Most read / Oldest; author category filter), as in the design. No JS.
   - **Account menu**: native `<details>`/`<summary>` disclosure, no JS.
 - **Rationale**: Principle I (server-first) and the 25 KB per-route app JS budget (§10.3). Each island is lazy where possible, like feature 001's islands.
 - **Alternatives considered**: a carousel library (adds 10–30 KB) and client-side list rendering (duplicates `PostCard`), both rejected.

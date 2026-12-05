@@ -1,6 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SITE } from "@/config/site";
-import { gateArticle, gateCategory, type GateDecision } from "@/server/services/route-gate";
+import {
+  gateArticle,
+  gateAuthor,
+  gateCategory,
+  gateHome,
+  gateTag,
+  gateTopic,
+  type GateDecision,
+} from "@/server/services/route-gate";
 import {
   isValidVisitorId,
   VISITOR_COOKIE,
@@ -61,6 +69,13 @@ function applySecurityHeaders(response: NextResponse, csp: string | null): void 
 
 const ARTICLE_PATH = /^\/article\/([^/]+)\/?$/;
 const CATEGORY_PATH = /^\/category\/([^/]+)\/?$/;
+/** Feature 002 listing routes, gated like categories (research.md R-29). */
+const LISTING_GATES: Array<[RegExp, (slug: string, page: string | null) => Promise<GateDecision>]> =
+  [
+    [/^\/topic\/([^/]+)\/?$/, gateTopic],
+    [/^\/tag\/([^/]+)\/?$/, gateTag],
+    [/^\/author\/([^/]+)\/?$/, gateAuthor],
+  ];
 /** An unmatched path: Next.js renders the branded not-found page with a real 404. */
 const NOT_FOUND_PATH = "/__not-found";
 
@@ -83,9 +98,20 @@ async function gate(request: NextRequest): Promise<NextResponse | null> {
   let decision: GateDecision | null = null;
   const article = ARTICLE_PATH.exec(pathname);
   const category = CATEGORY_PATH.exec(pathname);
+  const page = searchParams.get("page");
   if (article?.[1]) decision = await gateArticle(decodeURIComponent(article[1]));
   else if (category?.[1]) {
-    decision = await gateCategory(decodeURIComponent(category[1]), searchParams.get("page"));
+    decision = await gateCategory(decodeURIComponent(category[1]), page);
+  } else if (pathname === "/" && page !== null) {
+    decision = await gateHome(page);
+  } else {
+    for (const [pattern, gateFn] of LISTING_GATES) {
+      const match = pattern.exec(pathname);
+      if (match?.[1]) {
+        decision = await gateFn(decodeURIComponent(match[1]), page);
+        break;
+      }
+    }
   }
   if (!decision || decision.kind === "pass") return null;
   if (decision.kind === "redirect") {

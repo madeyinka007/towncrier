@@ -30,15 +30,15 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 **Purpose**: Config, env and dependency groundwork used by both releases.
 
-- [ ] T001 Add the `arctic@^3.7` dependency (research R-20; the only new runtime dependency) to package.json and package-lock.json with `npm install arctic@^3.7`, and record its justification in the PR description (Principle X)
-- [ ] T002 [P] Create src/config/features.ts. It exports `readerAccountsEnabled()`, which reads `FEATURE_READER_ACCOUNTS` once from server env (default `false`, research R-19), and is the only place the flag is read
-- [ ] T003 [P] Extend the server env schema in src/config/env.ts with the contracts/http-api.md variables:
+- [X] T001 Add the `arctic@^3.7` dependency (research R-20; the only new runtime dependency) to package.json and package-lock.json with `npm install arctic@^3.7`, and record its justification in the PR description (Principle X)
+- [X] T002 [P] Create src/config/features.ts. It exports `readerAccountsEnabled()`, which reads `FEATURE_READER_ACCOUNTS` once from server env (default `false`, research R-19), and is the only place the flag is read
+- [X] T003 [P] Extend the server env schema in src/config/env.ts with the contracts/http-api.md variables:
   - `FEATURE_READER_ACCOUNTS`, `AUTH_SECRET` (≥ 32 bytes, required when the flag is on), `EMAIL_TRANSPORT`, `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM`, `GOOGLE_*`, `APPLE_*` and `TIP_RETENTION_DAYS` (default 365, validated as an integer from 1 to 365 because constitution §8.9 allows only a shorter period)
   - refuse `EMAIL_TRANSPORT=outbox|log` when `SITE_ENV=production`
   - add unit cases to src/config/env.test.ts
-- [ ] T004 [P] Add the `tip`, `sign_in_ip`, `sign_in_email`, `account_write` and `load_more` limits (data-model.md "Rate-limit actions") to src/config/rate-limits.ts
-- [ ] T005 [P] Add `termsDraft: true` and `termsPath: "/terms"` to `SITE` in src/config/site.ts (research R-33)
-- [ ] T006 [P] Document every new variable, with safe local defaults (`FEATURE_READER_ACCOUNTS=false`, `EMAIL_TRANSPORT=outbox`), in .env.example, and add `.data/` to .gitignore and .dockerignore
+- [X] T004 [P] Add the `tip`, `sign_in_ip`, `sign_in_email`, `account_write` and `load_more` limits (data-model.md "Rate-limit actions") to src/config/rate-limits.ts
+- [X] T005 [P] Add `termsDraft: true` and `termsPath: "/terms"` to `SITE` in src/config/site.ts (research R-33)
+- [X] T006 [P] Document every new variable, with safe local defaults (`FEATURE_READER_ACCOUNTS=false`, `EMAIL_TRANSPORT=outbox`), in .env.example, and add `.data/` to .gitignore and .dockerignore
 
 ---
 
@@ -50,54 +50,54 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Schema and data
 
-- [ ] T007 Add the new content columns to src/server/db/schema/content.ts:
+- [X] T007 Add the new content columns to src/server/db/schema/content.ts:
   - `posts.standfirst` and `posts.lead_caption`, including the `lead_caption` CHECK (data-model.md)
   - `authors.role` and `authors.joined_year`, including the CHECK (data-model.md)
   - `topics.key_post_id` with FK `ON DELETE SET NULL` (data-model.md)
   - the new and extended indexes from data-model.md "New indexes for the new pages", replacing `posts_author_idx` with `(author_id, status, published_at DESC)`
-- [ ] T008 [P] Create src/server/db/schema/settings.ts with the `site_settings` table:
+- [X] T008 [P] Create src/server/db/schema/settings.ts with the `site_settings` table:
   - single-row `site_settings.id` with CHECK `id = true` (data-model.md)
   - `site_settings.community_category_id` with FK `ON DELETE SET NULL` (data-model.md)
   - `site_settings.updated_at` (data-model.md)
-- [ ] T009 [P] Create src/server/db/schema/tips.ts with the `tip_status` enum and the `tips` table:
+- [X] T009 [P] Create src/server/db/schema/tips.ts with the `tip_status` enum and the `tips` table:
   - `tips.message` (with its length CHECK), `tips.name`, `tips.contact_email`, `tips.author_id`, `tips.source`, `tips.ip_hash`, `tips.message_hash`, `tips.status` and `tips.created_at`, all per data-model.md
   - the three tip indexes
-- [ ] T010 Export the new tables from src/server/db/schema/index.ts. Generate drizzle/0006_redesign.sql with `npm run db:generate`, rename it to `0006_redesign`, and append `INSERT INTO site_settings (id) VALUES (true) ON CONFLICT DO NOTHING` plus `GRANT SELECT, INSERT, UPDATE, DELETE` on `site_settings` and `tips` to `towncrier_app`, following the grant pattern in drizzle/0004_comments.sql. Verify with `npm run db:check`
-- [ ] T011 Extend the seed in src/server/db/seed.ts so every Release A page has content:
+- [X] T010 Export the new tables from src/server/db/schema/index.ts. Generate drizzle/0006_redesign.sql with `npm run db:generate`, rename it to `0006_redesign`, and append `INSERT INTO site_settings (id) VALUES (true) ON CONFLICT DO NOTHING` plus `GRANT SELECT, INSERT, UPDATE, DELETE` on `site_settings` and `tips` to `towncrier_app`, following the grant pattern in drizzle/0004_comments.sql. Verify with `npm run db:check`
+- [X] T011 Extend the seed in src/server/db/seed.ts so every Release A page has content:
   - `posts.standfirst` and `posts.lead_caption` values on several posts
   - `authors.role` and `authors.joined_year` values
   - one `topics.key_post_id`
   - a `site_settings.community_category_id`
   - enough posts per tag, topic and author for page 2
-- [ ] T012 [P] Mirror the seed changes in tests/e2e/seed-data.ts and tests/e2e/db.ts so E2E tests can rely on a topic, tag and author with at least 2 pages, a key story and a Community category
+- [X] T012 [P] Mirror the seed changes in tests/e2e/seed-data.ts and tests/e2e/db.ts so E2E tests can rely on a topic, tag and author with at least 2 pages, a key story and a Community category
 
 ### Shared services
 
-- [ ] T013 Extract the honeypot, signed-timestamp, link-count and message-hash checks from src/server/services/comments.ts into src/server/services/spam.ts (§15 constraint 3, research R-28). Make comments.ts call it with unchanged behaviour, and move the related unit tests into src/server/services/spam.test.ts
-- [ ] T014 [P] Create src/server/services/listing.ts with the research R-29 rules:
+- [X] T013 Extract the honeypot, signed-timestamp, link-count and message-hash checks from src/server/services/comments.ts into src/server/services/spam.ts (§15 constraint 3, research R-28). Make comments.ts call it with unchanged behaviour, and move the related unit tests into src/server/services/spam.test.ts
+- [X] T014 [P] Create src/server/services/listing.ts with the research R-29 rules:
   - `parseSort` (`newest` default, `most-read`, `oldest`; unknown → newest), `parsePage` and `parseCategoryFilter`
   - `listingCanonical(path, {sort, page, filter})` and `listingRobots(...)`: non-default sort or filter → `noindex, follow`, canonical to the newest or unfiltered URL; page 1 has no `?page`
   - unit tests in src/server/services/listing.test.ts
-- [ ] T015 [P] Create src/server/queries/settings.ts with `findSiteSettings()` and the cached `getSiteSettings()` (`"use cache"`, `cacheTag("settings")`, `cacheLife("days")`), plus `setCommunityCategory(categoryId | null)`
-- [ ] T016 Add the `topic`, `tag`, `author`, `authors` and `settings` tag forms to `CACHE_TAG_PATTERN` in src/server/services/revalidation.ts. Make the publishing service in src/server/services/publishing.ts also revalidate `topic:<id>`, `tag:<id>` and `author:<id>` for a post on import, publish, unpublish, archive, restore and feature (contracts/operator-cli.md "Changed")
-- [ ] T017 [P] Extend src/server/queries/posts.ts:
+- [X] T015 [P] Create src/server/queries/settings.ts with `findSiteSettings()` and the cached `getSiteSettings()` (`"use cache"`, `cacheTag("settings")`, `cacheLife("days")`), plus `setCommunityCategory(categoryId | null)`
+- [X] T016 Add the `topic`, `tag`, `author`, `authors` and `settings` tag forms to `CACHE_TAG_PATTERN` in src/server/services/revalidation.ts. Make the publishing service in src/server/services/publishing.ts also revalidate `topic:<id>`, `tag:<id>` and `author:<id>` for a post on import, publish, unpublish, archive, restore and feature (contracts/operator-cli.md "Changed")
+- [X] T017 [P] Extend src/server/queries/posts.ts:
   - add `standfirst`, `leadCaption`, `authorSlug`, `authorRole` and `commentCount` to `PostSummary` and `PostDetail` where the new layouts need them
   - add a generic `findPublicPostsPage({ where, sort, page, pageSize })` that supports `newest` / `most-read` (all-time `view_count`, the sort option) / `oldest`, plus a matching count helper
   - cover it in tests/integration/listings.test.ts
 
 ### Route gate, proxy and SEO helpers
 
-- [ ] T018 Extend src/server/queries/route-gate.ts with `listTopicPublicCounts()`, `listTagPublicCounts()` and `listAuthorPublicCounts()` (slug → published post count). Extend src/server/services/route-gate.ts with `gateTopic`, `gateTag` and `gateAuthor`, which return 404 for an unknown or empty term or an out-of-range page and 308 for `?page=1`, using page size 12 (topic, author) and 9 (tag) per research R-29. Also add `gateHome(rawPage)` for `/?page=N` (6 per page, excluding the top grid)
-- [ ] T019 Route `/topic/[slug]`, `/tag/[slug]`, `/author/[slug]` and `/` (with `?page`) through the new gates in src/proxy.ts, using the same rewrite and redirect handling as articles and categories
-- [ ] T020 [P] Add integration cases for every new gate decision (known, unknown, empty, out-of-range, `?page=1`) to tests/integration/route-gate.test.ts
-- [ ] T021 [P] Add `collectionPageJsonLd(...)` and `profilePageJsonLd(...)` to src/lib/seo/jsonld.ts (contracts/routes.md "JSON-LD"). Point `newsArticleJsonLd` `author.url` to `/author/[slug]`, and update its unit tests in src/lib/seo/jsonld.test.ts
-- [ ] T022 [P] Give `buildPageMetadata` in src/lib/seo/metadata.ts optional `robots` and `canonical` overrides for the listing rules from T014. Add unit cases
+- [X] T018 Extend src/server/queries/route-gate.ts with `listTopicPublicCounts()`, `listTagPublicCounts()` and `listAuthorPublicCounts()` (slug → published post count). Extend src/server/services/route-gate.ts with `gateTopic`, `gateTag` and `gateAuthor`, which return 404 for an unknown or empty term or an out-of-range page and 308 for `?page=1`, using page size 12 (topic, author) and 9 (tag) per research R-29. Also add `gateHome(rawPage)` for `/?page=N` (6 per page, excluding the top grid)
+- [X] T019 Route `/topic/[slug]`, `/tag/[slug]`, `/author/[slug]` and `/` (with `?page`) through the new gates in src/proxy.ts, using the same rewrite and redirect handling as articles and categories
+- [X] T020 [P] Add integration cases for every new gate decision (known, unknown, empty, out-of-range, `?page=1`) to tests/integration/route-gate.test.ts
+- [X] T021 [P] Add `collectionPageJsonLd(...)` and `profilePageJsonLd(...)` to src/lib/seo/jsonld.ts (contracts/routes.md "JSON-LD"). Point `newsArticleJsonLd` `author.url` to `/author/[slug]`, and update its unit tests in src/lib/seo/jsonld.test.ts
+- [X] T022 [P] Give `buildPageMetadata` in src/lib/seo/metadata.ts optional `robots` and `canonical` overrides for the listing rules from T014. Add unit cases
 
 ### Shared components
 
-- [ ] T023 [P] Add the design's card variants (`list`, `tile`, `grid`, `compact`; with comment count, author initials and dates) as typed `variant` props to src/components/article/PostCard.tsx, src/components/article/HeroTile.tsx and src/components/article/PostMeta.tsx, built only from the Locapitol tokens in src/styles/tokens.css (Principle IV). Keep the existing variants working
-- [ ] T024 [P] Create src/components/archive/SortControl.tsx: a `<form method="get">` with a labelled `<select>` and a submit button that keeps the other query params. Create src/components/archive/AutoSubmitSelect.tsx: a tiny `"use client"` island, loaded lazily, that submits on change (research R-30)
-- [ ] T025 [P] Create src/components/archive/ArchiveHeader.tsx for the topic, tag and author header variants in the design (eyebrow, title, meta row, description, actions slot)
+- [X] T023 [P] Add the design's card variants (`list`, `tile`, `grid`, `compact`; with comment count, author initials and dates) as typed `variant` props to src/components/article/PostCard.tsx, src/components/article/HeroTile.tsx and src/components/article/PostMeta.tsx, built only from the Locapitol tokens in src/styles/tokens.css (Principle IV). Keep the existing variants working
+- [X] T024 [P] Create src/components/archive/SortControl.tsx: Newest / Most read / Oldest as `Chip` links (src/components/ui/Chip.tsx, the design's "chip") that keep the other query params and reset to page 1. Plain links work without JavaScript, so no auto-submit island is needed (research R-30; the design itself uses chips for sort and the author category filter)
+- [X] T025 [P] Create src/components/archive/ArchiveHeader.tsx for the topic, tag and author header variants in the design (eyebrow, title, meta row, description, actions slot)
 
 **Checkpoint**: The schema is migrated, the new routes return correct status codes, and the shared listing, SEO and card building blocks exist.
 
@@ -197,7 +197,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 2
 
-- [ ] T043 [P] [US2] Support the new front-matter keys in the post importer (src/server/services/publishing-schemas.ts and scripts/post-import.ts): `standfirst` (`posts.standfirst`, data-model.md) and `leadCaption` (`posts.lead_caption`, data-model.md). The importer rejects `leadCaption` without `image:`. Add integration cases to tests/integration/publishing.test.ts
+- [ ] T043 [P] [US2] Support the new front-matter keys in the post importer (src/server/services/publishing-schemas.ts and scripts/post-import.ts): `standfirst` (`posts.standfirst`, data-model.md) and `lead_caption` (`posts.lead_caption`, data-model.md), matching the existing snake_case keys. The importer rejects `lead_caption` without `featured_image:`. Add integration cases to tests/integration/publishing.test.ts
 - [ ] T044 [P] [US2] Create src/components/article/AuthorBox.tsx (initials or avatar, name, role, bio, "More from {Author}" → `/author/[slug]`) and src/components/article/ArticleSidebar.tsx (`NewsletterForm` with source `article`, recent news, categories list)
 - [ ] T045 [US2] Point the tag pills in src/components/article/TagList.tsx and the topic pills to `/tag/[slug]` and `/topic/[slug]` (FR-017). Update src/server/services/search.ts so `/search?tag=` and `/search?topic=` still work
 - [ ] T046 [US2] Rebuild src/app/article/[slug]/page.tsx to FR-011:
@@ -362,7 +362,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - `ArchiveHeader` (initials or avatar, role, bio, article count, year joined, categories covered)
   - `TipPanel` ("Send a tip" with `authorId`)
   - the latest story featured
-  - the article list with a category filter (`<form method="get">` + `AutoSubmitSelect`) and `Pagination`
+  - the article list with a category filter (`Chip` links, like the design) and `Pagination`
   - most read, other reporters, `NewsletterForm` (source `author:<slug>`, "Get {Author}'s reporting in your inbox", FR-021)
   - an empty Follow slot while the flag is off (filled in T098)
   - breadcrumb, `profilePageJsonLd`, listing metadata for the filter

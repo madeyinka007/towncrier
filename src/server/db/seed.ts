@@ -11,7 +11,16 @@ import { env } from "@/config/env";
 import { buildTagText, countWords } from "@/lib/reading-time";
 import { slugify } from "@/lib/slug";
 import { db, pool } from "./client";
-import { authors, categories, posts, postTags, postTopics, tags, topics } from "./schema";
+import {
+  authors,
+  categories,
+  posts,
+  postTags,
+  postTopics,
+  siteSettings,
+  tags,
+  topics,
+} from "./schema";
 
 const CATEGORIES = [
   { name: "Politics", description: "Elections, parliaments and the people who run them." },
@@ -25,9 +34,45 @@ const CATEGORIES = [
 ] as const;
 
 const AUTHORS = [
-  { name: "Amara Okafor", bio: "Political correspondent covering parliament and elections." },
-  { name: "Daniel Reyes", bio: "Business editor writing about markets and the economy." },
+  {
+    name: "Amara Okafor",
+    bio: "Political correspondent covering parliament and elections.",
+    role: "Political correspondent",
+    joinedYear: 2019,
+  },
+  {
+    name: "Daniel Reyes",
+    bio: "Business editor writing about markets and the economy.",
+    role: "Business editor",
+    joinedYear: 2021,
+  },
+  {
+    name: "Lena Brooks",
+    bio: "Policy reporter following public services and the people who use them.",
+    role: "Policy reporter",
+    joinedYear: 2023,
+  },
 ];
+
+/** Tags whose stories also join the "Cost of Living" topic, so a topic spans several pages. */
+const COST_OF_LIVING_TAGS = new Set([
+  "Inflation",
+  "Interest Rates",
+  "Budget",
+  "Housing",
+  "Taxes",
+  "Energy",
+  "Healthcare",
+  "Trade",
+]);
+/** Every Politics sample story is also tagged Parliament, so one tag page spans 2+ pages. */
+const CATEGORY_TAG: Partial<Record<string, string>> = { Politics: "Parliament" };
+/** Editor settings for sample data (feature 002): Community block category and a key story. */
+const COMMUNITY_CATEGORY: CategoryName = "Leadership";
+const KEY_STORY = {
+  topic: "Cost of Living",
+  title: "Opposition Unveils Housing Pledge Ahead of Party Conference",
+};
 
 const TAGS = [
   "Inflation",
@@ -423,7 +468,14 @@ async function seedSampleContent(categoryIds: Map<string, string>) {
   const authorRows = await db
     .insert(authors)
     .values(AUTHORS.map((a) => ({ ...a, slug: slugify(a.name) })))
-    .onConflictDoUpdate({ target: authors.slug, set: { bio: sql`excluded.bio` } })
+    .onConflictDoUpdate({
+      target: authors.slug,
+      set: {
+        bio: sql`excluded.bio`,
+        role: sql`excluded.role`,
+        joinedYear: sql`excluded.joined_year`,
+      },
+    })
     .returning({ id: authors.id });
 
   const tagRows = await db
@@ -461,6 +513,12 @@ async function seedSampleContent(categoryIds: Map<string, string>) {
       bodyMarkdown: body,
       featuredImagePublicId: image,
       featuredImageAlt: `${sample.category} story image: ${sample.title}`.slice(0, 250),
+      standfirst:
+        index % 3 === 2
+          ? null
+          : `The ${sample.category.toLowerCase()} story at a glance: the decision, who it affects and what to watch for next.`,
+      leadCaption:
+        index % 2 === 0 ? `Sample photograph for “${sample.title}”. Photo: Cloudinary demo` : null,
       categoryId: categoryIds.get(sample.category) as string,
       authorId: (authorRows[index % authorRows.length] as { id: string }).id,
       status,
@@ -478,15 +536,37 @@ async function seedSampleContent(categoryIds: Map<string, string>) {
       const postId = (post as { id: string }).id;
       await tx.delete(postTags).where(eq(postTags.postId, postId));
       await tx.delete(postTopics).where(eq(postTopics.postId, postId));
-      const pt = sample.tags.map((t) => tagIds.get(t)).filter((id): id is string => Boolean(id));
+      const tagNames = new Set(sample.tags);
+      const categoryTag = CATEGORY_TAG[sample.category];
+      if (categoryTag) tagNames.add(categoryTag);
+      const pt = [...tagNames].map((t) => tagIds.get(t)).filter((id): id is string => Boolean(id));
       if (pt.length) await tx.insert(postTags).values(pt.map((tagId) => ({ postId, tagId })));
-      const pp = (sample.topics ?? [])
+      const topicNames = new Set(sample.topics ?? []);
+      if (sample.tags.some((t) => COST_OF_LIVING_TAGS.has(t))) topicNames.add("Cost of Living");
+      const pp = [...topicNames]
         .map((t) => topicIds.get(t))
         .filter((id): id is string => Boolean(id));
       if (pp.length) await tx.insert(postTopics).values(pp.map((topicId) => ({ postId, topicId })));
     });
     count += 1;
   }
+
+  const keyTopicId = topicIds.get(KEY_STORY.topic);
+  const [keyPost] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.slug, slugify(KEY_STORY.title)));
+  if (keyTopicId && keyPost) {
+    await db.update(topics).set({ keyPostId: keyPost.id }).where(eq(topics.id, keyTopicId));
+  }
+  await db
+    .insert(siteSettings)
+    .values({ id: true, communityCategoryId: categoryIds.get(COMMUNITY_CATEGORY) ?? null })
+    .onConflictDoUpdate({
+      target: siteSettings.id,
+      set: { communityCategoryId: categoryIds.get(COMMUNITY_CATEGORY) ?? null },
+    });
+
   return {
     authors: authorRows.length,
     tags: tagRows.length,

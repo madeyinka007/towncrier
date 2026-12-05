@@ -69,6 +69,21 @@ export async function replacePostTopics(
     await executor.insert(postTopics).values(topicIds.map((topicId) => ({ postId, topicId })));
 }
 
+/** Tag and topic ids of a post, for cache revalidation of the term pages (feature 002). */
+export async function findPostTermIds(
+  postId: string,
+  executor: Executor = db,
+): Promise<{ tagIds: string[]; topicIds: string[] }> {
+  const [tagRows, topicRows] = await Promise.all([
+    executor.select({ id: postTags.tagId }).from(postTags).where(eq(postTags.postId, postId)),
+    executor
+      .select({ id: postTopics.topicId })
+      .from(postTopics)
+      .where(eq(postTopics.postId, postId)),
+  ]);
+  return { tagIds: tagRows.map((r) => r.id), topicIds: topicRows.map((r) => r.id) };
+}
+
 export async function insertSlugRedirect(
   fromSlug: string,
   toPostId: string,

@@ -128,6 +128,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
             publishedAt: toIsoString(post.publishedAt ?? post.updatedAt),
             updatedAt: toIsoString(post.updatedAt),
             authorName: post.authorName,
+            authorPath: `/author/${post.authorSlug}`,
             section: post.categoryName,
             keywords: tags.map((t) => t.name),
           }),

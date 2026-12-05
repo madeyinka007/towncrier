@@ -1,7 +1,16 @@
 import "server-only";
-import { eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { db } from "@/server/db/client";
-import { posts, slugRedirects } from "@/server/db/schema";
+import {
+  authors,
+  posts,
+  postTags,
+  postTopics,
+  slugRedirects,
+  tags,
+  topics,
+} from "@/server/db/schema";
+import { publishedPostsWhere } from "./published";
 
 /**
  * Snapshot data for the proxy's route gate (research.md R-17). Uncached plain queries; the
@@ -29,3 +38,35 @@ export async function listRedirects(): Promise<Array<{ fromSlug: string; toSlug:
 
 /** Same per-category public counts the sitemap uses (one definition). */
 export { findCategoryPageCounts as listCategoryPublicCounts } from "./categories";
+
+export interface TermCount {
+  slug: string;
+  publicCount: number;
+}
+
+/** Topics with at least one public post, and their counts (feature 002; empty topics are 404). */
+export async function listTopicPublicCounts(): Promise<TermCount[]> {
+  return db
+    .select({ slug: topics.slug, publicCount: count(posts.id) })
+    .from(topics)
+    .innerJoin(postTopics, eq(postTopics.topicId, topics.id))
+    .innerJoin(posts, and(eq(posts.id, postTopics.postId), publishedPostsWhere()))
+    .groupBy(topics.slug);
+}
+
+export async function listTagPublicCounts(): Promise<TermCount[]> {
+  return db
+    .select({ slug: tags.slug, publicCount: count(posts.id) })
+    .from(tags)
+    .innerJoin(postTags, eq(postTags.tagId, tags.id))
+    .innerJoin(posts, and(eq(posts.id, postTags.postId), publishedPostsWhere()))
+    .groupBy(tags.slug);
+}
+
+export async function listAuthorPublicCounts(): Promise<TermCount[]> {
+  return db
+    .select({ slug: authors.slug, publicCount: count(posts.id) })
+    .from(authors)
+    .innerJoin(posts, and(eq(posts.authorId, authors.id), publishedPostsWhere()))
+    .groupBy(authors.slug);
+}

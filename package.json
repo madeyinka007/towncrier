@@ -44,6 +44,7 @@
     "@mdx-js/loader": "^3.1.1",
     "@next/mdx": "^16.4.6",
     "@next/third-parties": "^16.4.6",
+    "arctic": "^3.7.0",
     "cloudinary": "^2.11.0",
     "drizzle-orm": "^0.45.4",
     "hast-util-to-jsx-runtime": "^2.3.7",

@@ -1,7 +1,5 @@
 import "server-only";
-import { createHash } from "node:crypto";
 import { z } from "zod";
-import { verifyTimestamp } from "@/lib/form-signature";
 import {
   findDuplicate,
   insertComment,
@@ -9,7 +7,19 @@ import {
   setCommentStatus,
 } from "@/server/queries/comments";
 import type { Comment } from "@/server/db/schema";
-import { NotFoundError, ValidationError } from "./errors";
+import { NotFoundError } from "./errors";
+import {
+  assertFormTimestamp,
+  countLinks,
+  duplicateWindowStart,
+  looksLikeSpam,
+  MAX_LINKS,
+  messageHash,
+} from "./spam";
+
+/** Re-exported for existing callers; the rules live in ./spam.ts. */
+export { countLinks, MAX_LINKS };
+export const bodyHash = messageHash;
 
 /** data-model.md § Validation schemas › commentInput (comments.author_name 1–80, body 2–2000, email ≤254). */
 export const commentInput = z.object({
@@ -37,18 +47,6 @@ export const commentInput = z.object({
 
 export type CommentInput = z.infer<typeof commentInput>;
 
-export const MAX_LINKS = 2;
-const DUPLICATE_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-export function countLinks(text: string): number {
-  return (text.match(/https?:\/\/|www\./gi) ?? []).length;
-}
-
-/** Hash of the normalised body for the 24 h duplicate check. */
-export function bodyHash(body: string): string {
-  return createHash("sha256").update(body.toLowerCase().replace(/\s+/g, " ").trim()).digest("hex");
-}
-
 export type SubmitOutcome = { status: "pending" };
 
 /**
@@ -63,17 +61,12 @@ export async function submit(
   ctx: { ipHash: string; signingSecret: string; now?: Date },
 ): Promise<SubmitOutcome> {
   const now = ctx.now ?? new Date();
-  if (verifyTimestamp(input.ts, ctx.signingSecret, { now }) !== "ok") {
-    throw new ValidationError("Please wait a moment and try again.");
-  }
+  assertFormTimestamp(input.ts, ctx.signingSecret, now);
   if (!(await isPublicPost(input.postId))) throw new NotFoundError("Post is not public.");
 
-  const hash = bodyHash(input.body);
-  const isSpam = input.website.trim() !== "" || countLinks(input.body) > MAX_LINKS;
-  if (
-    !isSpam &&
-    (await findDuplicate(input.postId, hash, new Date(now.getTime() - DUPLICATE_WINDOW_MS)))
-  ) {
+  const hash = messageHash(input.body);
+  const isSpam = looksLikeSpam({ honeypot: input.website, text: input.body });
+  if (!isSpam && (await findDuplicate(input.postId, hash, duplicateWindowStart(now)))) {
     return { status: "pending" };
   }
   await insertComment({

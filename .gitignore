@@ -48,3 +48,6 @@ next-env.d.ts
 /playwright-report/
 /.lighthouseci/
 *.log
+
+# local data (sign-in email outbox)
+/.data/
