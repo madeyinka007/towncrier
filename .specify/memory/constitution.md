@@ -1,41 +1,28 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.1.1 → 2.0.0
-Bump rationale: MAJOR. Redefines Principle VI and §15 constraint 1 to allow optional reader
-accounts (§16.3 names "allowing authentication" as a MAJOR change). It also widens §1.2/§1.3 scope.
-
-Reason (feature 002, site redesign; decisions recorded in specs/002-site-redesign/spec.md,
-Clarifications, Session 2026-12-05): the new design adds topic, tag and author pages, a Terms of
-Use page, a Login link with Save article and Follow, tip forms, a Community block, a Highlights
-slider and a new homepage block order. The project owner chose to build all of them.
+Version change: 2.0.0 → 2.0.1
+Bump rationale: PATCH. Records the products v2.0.0 delegated to the feature 002 plan and fixes
+three places where v2.0.0's own rules for Apple sign-in and robots did not agree. No change in
+intent.
 
 Modified sections:
-  - §1.2 In scope: adds topic, tag, author, Terms of Use and account pages; reader accounts,
-    saved articles, following and tips as reader features.
-  - §1.3 Out of scope: narrows the accounts exclusion (passwords, roles, admin login and
-    other identity providers stay out); removes tag/topic/author archive pages and the
-    Community block and login link from the excluded list; allows transactional sign-in email.
-  - Principle VI: "Anonymous by Design (No Accounts)" → "Anonymous by Default, Optional Reader
-    Accounts".
-  - §3.1: adds Reader authentication and Transactional email rows (product chosen in the 002 plan).
-  - §4.3: new cache tags; personalised data never enters the shared cache.
-  - §5.4: new homepage block order. §5.5: adds the redesign's components.
-  - §6.2: new tables and columns. §7.5: privacy policy covers accounts and tips.
-  - §8.7: tags and topics link to their own pages. New §8.8 Reader accounts, §8.9 Tips.
-  - §9.3, §9.4: structured data and sitemap/robots for the new pages.
-  - §11.3, §11.4, §11.5: session cookie, sign-in rate limits, new secrets.
-  - §15 constraint 1: redefined.
+  - §3.1: Reader authentication = Arctic 3 (OAuth/OIDC only) + in-repo session layer;
+    Transactional email = Postmark HTTP API via fetch (no SDK). Source: specs/002-site-redesign/
+    research.md R-20, R-27.
+  - §11.2: `form-action` may add the Google and Apple sign-in hosts while reader accounts are
+    enabled (research R-24).
+  - §11.3: PKCE where the provider supports it, otherwise `state` + `nonce` (Apple, research
+    R-23). The Apple OAuth state cookie is the single named exception to "SameSite=Lax or
+    stricter", because Apple's required `form_post` callback is a cross-site POST that v2.0.0
+    already allows.
+  - §9.4: robots.txt also disallows `/auth/` (contracts/routes.md).
 
-Added sections: §8.8, §8.9. Removed sections: none.
+Added sections: none. Removed sections: none.
 
 Templates requiring updates:
-  - .specify/templates/*                    ✅ no edit needed (Constitution Check reads §2 and §15)
-  - specs/001-news-publishing-site/*        ⚠ historical; describes the v1.x scope, left as is
-  - specs/002-site-redesign/spec.md         ✅ written against this version
-
-Follow-up: §3.1 product choices for reader authentication and transactional email are made in
-the feature 002 plan and recorded here by a PATCH amendment before implementation.
+  - .specify/templates/*                  ✅ no edit needed
+  - specs/002-site-redesign/plan.md       ✅ Constitution Check already expects this PATCH
 
 Deferred TODOs: none.
 -->
@@ -338,8 +325,8 @@ budget fails the job.
 | ORM / migrations | Drizzle ORM + drizzle-kit | see §6 |
 | Validation | Zod | shared by Server Actions, Route Handlers and env parsing |
 | Media | Cloudinary | see §11.6 |
-| Reader authentication | Emailed sign-in link + Google and Apple (OpenID Connect) | product chosen in the feature 002 plan and recorded here by PATCH; Principle VI |
-| Transactional email | One provider, sign-in links only | product chosen in the feature 002 plan and recorded here by PATCH; §4.6 |
+| Reader authentication | Arctic 3 (Google and Apple OAuth/OpenID Connect only) + the in-repo session and emailed-link layer in `src/server/services/auth/` | no auth framework; Principle VI |
+| Transactional email | Postmark HTTP API, called with `fetch` (no SDK) | sign-in links only; one integration module (§4.6) |
 | Fonts | `next/font/google` (Cardo, Public Sans) | self-hosted at build; no runtime Google Fonts requests |
 | Unit / integration tests | Vitest + React Testing Library | |
 | E2E tests | Playwright | |
@@ -846,8 +833,8 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
   Drafts, scheduled, archived, empty archives, search, sign-in and account URLs MUST be excluded.
 - If published posts exceed 45,000, the sitemap MUST be split with `generateSitemaps`.
 - The sitemap is cached and revalidated with the `posts` tag.
-- `src/app/robots.ts` allows all user agents, disallows `/api/`, `/search`, `/sign-in` and
-  `/account`, and references the
+- `src/app/robots.ts` allows all user agents, disallows `/api/`, `/search`, `/sign-in`,
+  `/account` and `/auth/`, and references the
   sitemap URL. Non-production environments MUST return `Disallow: /` and send
   `X-Robots-Tag: noindex` on every response.
 
@@ -933,6 +920,8 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 - XSS: no unsanitized HTML (Principle VII). A strict Content Security Policy is set via headers:
   `default-src 'self'`; scripts limited to `'self'`, a per-request nonce, and Google Tag Manager
   and Analytics hosts; images from `'self'`, `res.cloudinary.com` and `data:`;
+  `form-action 'self'`, plus `https://accounts.google.com` and `https://appleid.apple.com` only
+  while reader accounts are enabled (sign-in redirects after a form POST);
   `frame-ancestors 'none'`.
 - Additional headers on every response: `Strict-Transport-Security` (production),
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
@@ -943,11 +932,14 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 - Reader sessions (Principle VI) are the only authenticated sessions. Server Actions rely on
   Next.js's built-in Origin/Host check. Mutating Route Handlers, including OAuth callbacks
   other than Apple's form POST, MUST reject requests whose `Origin` does not match
-  `NEXT_PUBLIC_SITE_URL`. OAuth flows MUST use `state` and PKCE (and `nonce` for OpenID Connect).
+  `NEXT_PUBLIC_SITE_URL`. OAuth flows MUST use `state`, PKCE where the provider supports it, and `nonce` for OpenID
+  Connect. Where a provider does not support PKCE (Apple), `state` and `nonce` are both required.
 - Sign-in, sign-out, account deletion and every account mutation MUST be POST requests. A GET on
   an emailed sign-in link MUST only show a confirm button, so link scanners cannot use it up.
 - Post-sign-in redirects accept only same-origin relative paths.
-- All cookies set by the app are `SameSite=Lax` or stricter.
+- All cookies set by the app are `SameSite=Lax` or stricter, with one exception: the Apple OAuth
+  state cookie is `SameSite=None; Secure; HttpOnly`, scoped to `/auth`, and expires within 10
+  minutes, because Apple's `form_post` callback is a cross-site POST.
 - Endpoints that operators use to trigger revalidation MUST require a bearer secret
   (`REVALIDATE_SECRET`), compared in constant time.
 
@@ -1253,4 +1245,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-05
+**Version**: 2.0.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-05
