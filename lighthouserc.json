@@ -6,7 +6,11 @@
       "url": [
         "http://localhost:3000/",
         "http://localhost:3000/category/politics",
-        "http://localhost:3000/article/coalition-talks-resume-as-deadline-for-new-cabinet-nears"
+        "http://localhost:3000/article/coalition-talks-resume-as-deadline-for-new-cabinet-nears",
+        "http://localhost:3000/topic/cost-of-living",
+        "http://localhost:3000/tag/parliament",
+        "http://localhost:3000/author/amara-okafor",
+        "http://localhost:3000/terms"
       ],
       "numberOfRuns": 3,
       "settings": {

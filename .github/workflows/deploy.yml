@@ -70,6 +70,8 @@ jobs:
           echo "SHA=$SHA" >> "$GITHUB_ENV"
           docker manifest inspect "$IMAGE:$SHA" > /dev/null || { echo "No image for $SHA; it must pass CI on main first."; exit 1; }
           docker manifest inspect "$IMAGE:$SHA-migrate" > /dev/null || { echo "No migration image for $SHA; deploy it to staging first."; exit 1; }
+      - name: 0. Launch checks (reviewed Terms of Use, real contact addresses — feature 002 R-33)
+        run: sh scripts/ci/check-launch.sh
       - name: 1. Migrate (DDL role only, §11.7)
         run: docker run --rm -e MIGRATION_DATABASE_URL="${{ secrets.MIGRATION_DATABASE_URL }}" "$IMAGE:$SHA-migrate" npm run db:migrate
       - name: 2–4. Deploy, health gate, shift traffic (rollback on failure)

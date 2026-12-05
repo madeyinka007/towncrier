@@ -12,10 +12,34 @@
 
 | Job | Schedule | Command |
 |---|---|---|
-| Prune rate limits and old view events | daily | `npm run prune` |
+| Prune rate limits, old view events and expired tips | daily | `npm run prune` |
 | Counter drift check | weekly | `npm run counts:reconcile -- --dry-run` |
 
 Run both from the migration image (`ghcr.io/<repo>:<sha>-migrate`) with `DATABASE_URL` and the other environment variables set.
+
+## Tips (feature 002, constitution §8.9)
+
+Reader tips from the category, topic and author pages are stored, never published. Check them daily:
+
+```bash
+npm run tips:list                       # newest first; --status new|read|spam, --author <slug>
+npm run tips:list -- --full <id>        # one tip in full, with any contact details
+npm run tips:mark -- <id…> --status read
+npm run tips:delete -- <id…>            # e.g. on a deletion request
+```
+
+Tips caught by the spam checks are stored with status `spam`. `npm run prune` deletes tips older than `TIP_RETENTION_DAYS` (at most 365).
+
+## Editor settings and curation (feature 002)
+
+- **Community block** on the homepage: `npm run settings:set -- --community-category <slug>` (or `none` to hide it).
+- **Topic key story**: `npm run topic:upsert -- --name "<Topic>" --key-story <post-slug>`; the newest story is used when it is unset, unpublished or no longer in the topic.
+- **Author role and joined year**: `npm run author:upsert -- --name "<Name>" --role "City reporter" --joined 2019`.
+- **Standfirst and photo caption**: `standfirst:` and `lead_caption:` front matter in `post:import`.
+
+## Launch checks (feature 002, research R-33)
+
+The production deploy runs `scripts/ci/check-launch.sh` first and stops while the Terms of Use are still the placeholder (`SITE.termsDraft`) or a contact address in `src/config/site.ts` uses `.example`. Replace `src/app/terms/content.mdx` with the reviewed terms, set `termsDraft: false`, and set the real privacy contact before tagging a release.
 
 ## Database backups (constitution §11.7)
 
