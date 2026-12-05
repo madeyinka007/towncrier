@@ -50,6 +50,13 @@
       "when": 1796481886735,
       "tag": "0006_redesign",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796486729466,
+      "tag": "0007_reader_accounts",
+      "breakpoints": true
     }
   ]
 }

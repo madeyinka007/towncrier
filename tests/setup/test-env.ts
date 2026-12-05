@@ -13,6 +13,10 @@ export const TEST_ENV: Record<string, string> = {
   CLOUDINARY_API_KEY: "test-key",
   CLOUDINARY_API_SECRET: "test-secret",
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: "demo",
+  // Feature 002 Release B services sign intents and OAuth state; the flag itself stays off.
+  AUTH_SECRET: "test-auth-secret-0123456789abcdef0123",
+  EMAIL_TRANSPORT: "log",
+  EMAIL_FROM: "Towncrier <signin@localhost>",
 };
 
 export function applyTestEnv(): void {

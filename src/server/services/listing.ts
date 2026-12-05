@@ -30,7 +30,7 @@ export function parseFilterSlug(raw: string | string[] | undefined): string | nu
 export interface ListingState {
   sort?: ListingSort;
   page?: number;
-  /** Extra filter params kept in links, e.g. `{ category: "politics" }`. */
+  /** Extra filter params kept in links, e.g. `{ category: "<category-slug>" }`. */
   filter?: Record<string, string | null | undefined>;
 }
 

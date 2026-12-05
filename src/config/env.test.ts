@@ -22,7 +22,9 @@ describe("server env (feature 002 additions)", () => {
   });
 
   it("requires AUTH_SECRET and EMAIL_FROM when reader accounts are enabled", () => {
-    expect(parse({ FEATURE_READER_ACCOUNTS: "true" }).success).toBe(false);
+    expect(
+      parse({ FEATURE_READER_ACCOUNTS: "true", AUTH_SECRET: "", EMAIL_FROM: "" }).success,
+    ).toBe(false);
     expect(
       parse({
         FEATURE_READER_ACCOUNTS: "true",

@@ -6,6 +6,7 @@ import { ArchiveHeader } from "@/components/archive/ArchiveHeader";
 import { SortControl } from "@/components/archive/SortControl";
 import { JsonLd } from "@/components/article/JsonLd";
 import { PostCard } from "@/components/article/PostCard";
+import { FollowButton } from "@/components/engagement/FollowButton";
 import { TipPanel } from "@/components/engagement/TipPanel";
 import { HotTopics } from "@/components/home/HotTopics";
 import { TagCloud } from "@/components/home/TagCloud";
@@ -129,7 +130,9 @@ export default async function TopicPage(props: Props) {
             ) : null}
           </>
         }
-        // Follow topic (account-based, FR-028) is added here by Release B (tasks T098).
+        actions={
+          <FollowButton target={{ type: "topic", id: topic.id }} label="Follow topic" next={path} />
+        }
       />
       <Container className="flex flex-col gap-40 py-30">
         {key ? (

@@ -380,7 +380,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Schema for User Story 8
 
-- [ ] T080 [US8] Create src/server/db/schema/readers.ts with the `reader_provider` enum and these tables, all fields per data-model.md:
+- [X] T080 [US8] Create src/server/db/schema/readers.ts with the `reader_provider` enum and these tables, all fields per data-model.md:
   - `reader_accounts`: `reader_accounts.email` (unique on lower), `reader_accounts.display_name` (with CHECK), `reader_accounts.created_at` and `reader_accounts.updated_at` (data-model.md)
   - `reader_identities`: `reader_identities.provider`, `reader_identities.subject`, `reader_identities.account_id` (FK) and `reader_identities.created_at` (data-model.md), PK `(provider, subject)`
   - `reader_sessions`: `reader_sessions.token_hash`, `reader_sessions.expires_at`, `reader_sessions.created_at` and `reader_sessions.account_id` (FK) (data-model.md)
@@ -390,18 +390,18 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
   Every account FK is `ON DELETE CASCADE`.
 
-- [ ] T081 [US8] Export the reader tables from src/server/db/schema/index.ts. Generate drizzle/0007_reader_accounts.sql, add the `towncrier_app` DML grants, and verify with `npm run db:check`
-- [ ] T082 [P] [US8] Create scripts/ci/check-schema-principle-vi.sh to enforce the Principle VI "Verify" rule. It fails CI if any migration or schema file adds a `password*` column, a role or permission table, or a column that pairs `visitor_id` with `account_id`. Add it to the `lint` job in .github/workflows/ci.yml
+- [X] T081 [US8] Export the reader tables from src/server/db/schema/index.ts. Generate drizzle/0007_reader_accounts.sql, add the `towncrier_app` DML grants, and verify with `npm run db:check`
+- [X] T082 [P] [US8] Create scripts/ci/check-schema-principle-vi.sh to enforce the Principle VI "Verify" rule. It fails CI if any migration or schema file adds a `password*` column, a role or permission table, or a column that pairs `visitor_id` with `account_id`. Add it to the `lint` job in .github/workflows/ci.yml
 
 ### Tests for User Story 8
 
-- [ ] T083 [P] [US8] Unit-test the token and session helpers in src/server/services/auth/tokens.test.ts and src/server/services/auth/sessions.test.ts:
+- [X] T083 [P] [US8] Unit-test the token and session helpers in src/server/services/auth/tokens.test.ts and src/server/services/auth/sessions.test.ts:
   - 32-byte tokens, SHA-256 hex hashing
   - sliding 30-day renewal when under 15 days remain
   - the 180-day absolute cap from `reader_sessions.created_at` (data-model.md)
-- [ ] T084 [P] [US8] Unit-test `safeNextPath` in src/lib/safe-redirect.test.ts (rejects `//`, `/\`, schemes and encoded variants) and the signed intents in src/lib/signed-intent.test.ts (tampering, expiry after 1 h, the three intent kinds)
-- [ ] T085 [P] [US8] Unit-test the account-linking decision table from research R-23 in src/server/services/auth/oauth-accounts.test.ts: existing identity, verified-email link, unverified email → new account, Apple private relay → new account
-- [ ] T086 [P] [US8] Add integration tests in tests/integration/reader-auth.test.ts:
+- [X] T084 [P] [US8] Unit-test `safeNextPath` in src/lib/safe-redirect.test.ts (rejects `//`, `/\`, schemes and encoded variants) and the signed intents in src/lib/signed-intent.test.ts (tampering, expiry after 1 h, the three intent kinds)
+- [X] T085 [P] [US8] Unit-test the account-linking decision table from research R-23 in src/server/services/auth/oauth-accounts.test.ts: existing identity, verified-email link, unverified email → new account, Apple private relay → new account
+- [X] T086 [P] [US8] Add integration tests in tests/integration/reader-auth.test.ts:
   - `sign_in_tokens.used_at` (data-model.md) is set atomically, so two concurrent confirms yield exactly one session
   - expired and used tokens are rejected
   - the same response is given for known and unknown emails
@@ -409,8 +409,8 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - account deletion cascades to identities, sessions, saved articles and follows
   - Google and Apple callbacks against a local fake token endpoint: state, nonce, `aud`/`iss` and `email_verified` failures each redirect to `/sign-in?error=provider`
   - a POST to `confirmSignIn`, `toggleSave` and `deleteAccount` with a foreign `Origin` is rejected and changes nothing (Next.js Server Action Origin/Host check, constitution §11.3)
-- [ ] T087 [P] [US8] Add integration tests in tests/integration/reader-lists.test.ts: the saved list hides unpublished or archived posts and shows them again on restore (US8 scenario 4); the Following feed merges followed topics and authors, newest first, with no duplicates and 12 per page (FR-028); idempotent save and follow
-- [ ] T088 [P] [US8] Add tests/e2e/accounts.spec.ts covering quickstart B1–B11:
+- [X] T087 [P] [US8] Add integration tests in tests/integration/reader-lists.test.ts: the saved list hides unpublished or archived posts and shows them again on restore (US8 scenario 4); the Following feed merges followed topics and authors, newest first, with no duplicates and 12 per page (FR-028); idempotent save and follow
+- [X] T088 [P] [US8] Add tests/e2e/accounts.spec.ts covering quickstart B1–B11:
   - scenario 1: signed-out Save → `/sign-in` → outbox link → confirm → back on the article showing "Saved"
   - B3: reloading `/sign-in?token=…` doesn't consume the token
   - B5: a reused link shows the expired message
@@ -419,50 +419,49 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - scenario 5: delete the account
   - with the flag off, `/sign-in` and `/account` return 404
   - Save and Follow work with JS disabled
-- [ ] T089 [P] [US8] Add tests/e2e/leakage.spec.ts (SC-009, research R-26). Fetch an article and a topic page as reader A, reader B and anonymous. Assert that the markup outside the account slots is identical, that A's email and display name never appear in B's or the anonymous HTML, and that `/account` responses carry `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`
+- [X] T089 [P] [US8] Add tests/e2e/leakage.spec.ts (SC-009, research R-26). Fetch an article and a topic page as reader A, reader B and anonymous. Assert that the markup outside the account slots is identical, that A's email and display name never appear in B's or the anonymous HTML, and that `/account` responses carry `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`
 
 ### Implementation for User Story 8
 
-- [ ] T090 [P] [US8] Create src/lib/safe-redirect.ts (`safeNextPath`) and src/lib/signed-intent.ts (`signIntent` and `verifyIntent`: HMAC-SHA256 with `AUTH_SECRET`, timestamped, 1 h validity) per research R-25
-- [ ] T091 [P] [US8] Create src/server/integrations/email.ts with `sendSignInEmail(to, url)` and the `postmark` (fetch with a 10 s timeout, transactional stream, tracking off), `outbox` (`.data/outbox/*.json`) and `log` (no token) transports. Make it the only module that sends email (research R-27, §4.6, contracts/http-api.md "Email sent"), with unit tests in src/server/integrations/email.test.ts using a mocked `fetch`
-- [ ] T092 [P] [US8] Create src/server/integrations/oauth.ts, the only module that imports `arctic` (§4.6). It builds Google (PKCE, scopes `openid email profile`, our `nonce`) and Apple (`response_mode=form_post`, scopes `name email`, our `nonce`) clients from env, decodes and validates ID-token claims, and reports which providers are configured (research R-23). Every provider call (token exchange) MUST abort after 10 s (constitution §4.6), by passing an `AbortSignal.timeout(10_000)` fetch or racing the Arctic call against a 10 s timer; a timeout redirects to `/sign-in?error=provider`. Add a unit case for the timeout
-- [ ] T093 [US8] Create the auth services in src/server/services/auth/:
+- [X] T090 [P] [US8] Create src/lib/safe-redirect.ts (`safeNextPath`) and src/lib/signed-intent.ts (`signIntent` and `verifyIntent`: HMAC-SHA256 with `AUTH_SECRET`, timestamped, 1 h validity) per research R-25
+- [X] T091 [P] [US8] Create src/server/integrations/email.ts with `sendSignInEmail(to, url)` and the `postmark` (fetch with a 10 s timeout, transactional stream, tracking off), `outbox` (`.data/outbox/*.json`) and `log` (no token) transports. Make it the only module that sends email (research R-27, §4.6, contracts/http-api.md "Email sent"), with unit tests in src/server/integrations/email.test.ts using a mocked `fetch`
+- [X] T092 [P] [US8] Create src/server/integrations/oauth.ts, the only module that imports `arctic` (§4.6). It builds Google (PKCE, scopes `openid email profile`, our `nonce`) and Apple (`response_mode=form_post`, scopes `name email`, our `nonce`) clients from env, decodes and validates ID-token claims, and reports which providers are configured (research R-23). Every provider call (token exchange) MUST abort after 10 s (constitution §4.6), by passing an `AbortSignal.timeout(10_000)` fetch or racing the Arctic call against a 10 s timer; a timeout redirects to `/sign-in?error=provider`. Add a unit case for the timeout
+- [X] T093 [US8] Create the auth services in src/server/services/auth/:
   - tokens.ts
   - sessions.ts: create, validate and renew, delete, cookie `__Host-tc_session` or `tc_session` on HTTP localhost (research R-21)
   - sign-in-links.ts: request in `after()`, confirm with an atomic update (research R-22)
   - oauth-accounts.ts: link or create by (provider, subject) or verified email
   - intents.ts: apply a save or follow intent idempotently
   - current-reader.ts: `getCurrentReader()`, which reads the cookie and is never called inside `"use cache"` (research R-26)
-- [ ] T094 [P] [US8] Create src/server/queries/readers.ts (accounts, identities, sessions, sign-in tokens), src/server/queries/saved.ts (`toggleSaved`, `isSaved`, `listSaved(accountId, page)` joined with `publishedPostsWhere()`) and src/server/queries/follows.ts (`toggleFollow`, `isFollowing`, `listFollows`, `listFollowingFeed(accountId, page)` per the data-model.md "Following feed" rule). None of them use `"use cache"`
-- [ ] T095 [US8] Create src/server/actions/auth-actions.ts (`requestSignInLink`, `confirmSignIn`, `signOut`) and src/server/actions/reader-actions.ts (`toggleSave`, `toggleFollow`, `updateDisplayName`, `deleteAccount`) per contracts/server-actions.md. Include the flag check (`NOT_FOUND` when off), rate limits (keys combine the action, `ip_hash` and, for `account_write`, the account id; constitution §11.4), no-JS redirects, the signed-out redirect with a signed intent, and the security log events without personal data (FR-030)
-- [ ] T096 [US8] Create the auth Route Handlers per contracts/http-api.md:
+- [X] T094 [P] [US8] Create src/server/queries/readers.ts (accounts, identities, sessions, sign-in tokens), src/server/queries/saved.ts (`toggleSaved`, `isSaved`, `listSaved(accountId, page)` joined with `publishedPostsWhere()`) and src/server/queries/follows.ts (`toggleFollow`, `isFollowing`, `listFollows`, `listFollowingFeed(accountId, page)` per the data-model.md "Following feed" rule). None of them use `"use cache"`
+- [X] T095 [US8] Create src/server/actions/auth-actions.ts (`requestSignInLink`, `confirmSignIn`, `signOut`) and src/server/actions/reader-actions.ts (`toggleSave`, `toggleFollow`, `updateDisplayName`, `deleteAccount`) per contracts/server-actions.md. Include the flag check (`NOT_FOUND` when off), rate limits (keys combine the action, `ip_hash` and, for `account_write`, the account id; constitution §11.4), no-JS redirects, the signed-out redirect with a signed intent, and the security log events without personal data (FR-030)
+- [X] T096 [US8] Create the auth Route Handlers per contracts/http-api.md:
   - src/app/auth/[provider]/route.ts: POST start, Origin check, sealed `tc_oauth_<provider>` cookie, `SameSite=None` only for Apple, `Path=/auth`, 10 min
-  - src/app/auth/google/callback/route.ts: GET
-  - src/app/auth/apple/callback/route.ts: POST form, no Origin check, `state` + `nonce`/`aud`/`iss`
-- [ ] T097 [P] [US8] Create src/components/layout/AccountMenu.tsx: a native `<details>` menu with Saved, Following, Account and a Sign out form, read via `getCurrentReader()`. Render it inside a `<Suspense>` boundary in the Header account slot from T027, with the Login link as the fallback and the signed-out state (FR-001)
-- [ ] T098 [P] [US8] Create src/components/engagement/SaveButton.tsx and src/components/engagement/FollowButton.tsx: Server Component forms bound to `toggleSave` and `toggleFollow` with hidden `next`, `mode` and target fields. Each reads its state from the session inside `<Suspense>`, with the signed-out form as the fallback. Place them in the slots left in src/app/article/[slug]/page.tsx (T046), src/app/topic/[slug]/page.tsx (T063) and src/app/author/[slug]/page.tsx (T078)
-- [ ] T099 [US8] Create the single sign-in page src/app/sign-in/page.tsx (contracts/routes.md; constitution §1.2 lists only `/sign-in`) with three states:
+  - src/app/auth/[provider]/callback/route.ts: GET (Google) and POST form (Apple, no Origin check, `state` + `nonce`/`aud`/`iss`). One dynamic callback route, because a static `/auth/google/` folder would shadow the `POST /auth/[provider]` start route; the URLs are the ones in contracts/http-api.md
+- [X] T097 [P] [US8] Create src/components/layout/AccountMenu.tsx: a native `<details>` menu with Saved, Following, Account and a Sign out form, read via `getCurrentReader()`. Render it inside a `<Suspense>` boundary in the Header account slot from T027, with the Login link as the fallback and the signed-out state (FR-001)
+- [X] T098 [P] [US8] Create src/components/engagement/SaveButton.tsx and src/components/engagement/FollowButton.tsx: Server Component forms bound to `toggleSave` and `toggleFollow` with hidden `next`, `mode` and target fields. Each reads its state from the session inside `<Suspense>`, with the signed-out form as the fallback. Place them in the slots left in src/app/article/[slug]/page.tsx (T046), src/app/topic/[slug]/page.tsx (T063) and src/app/author/[slug]/page.tsx (T078)
+- [X] T099 [US8] Create the single sign-in page src/app/sign-in/page.tsx (contracts/routes.md; constitution §1.2 lists only `/sign-in`) with three states:
   - default: email form, provider buttons for configured providers as POST forms, `error` messages, redirect when already signed in
   - `?sent=1`: "Check your inbox", identical for known and unknown emails
   - `?token=…`: masked email and the confirm button only, never consuming the token on GET; invalid token → expired message
   - src/components/auth/SignInForm.tsx and src/components/auth/ProviderButtons.tsx (inline SVG Google and Apple glyphs, design-system Button)
-- [ ] T100 [US8] Create the account pages (contracts/routes.md):
+- [X] T100 [US8] Create the account pages (contracts/routes.md):
   - src/app/account/page.tsx: display name form, email, linked providers, Sign out, and Delete account with a confirm field
   - src/app/account/saved/page.tsx: paginated, with Unsave
   - src/app/account/following/page.tsx: followed topics and authors with Unfollow, then the paginated Following feed
 
   Signed out → redirect to `/sign-in?next=…`.
 
-- [ ] T101 [US8] Update src/proxy.ts:
+- [X] T101 [US8] Update src/proxy.ts:
   - while the flag is off, `/sign-in`, `/auth/**` and `/account/**` return 404
   - otherwise they get `Cache-Control: private, no-store`, `X-Robots-Tag: noindex, nofollow` and `Referrer-Policy: no-referrer`
   - `form-action` adds `https://accounts.google.com https://appleid.apple.com` only while the flag is on (research R-24, constitution §11.2)
   - unit cases go in src/proxy.test.ts
-- [ ] T102 [US8] Extend tests/e2e/sitemap-robots.spec.ts to assert the `/sign-in`, `/account` and `/auth/` disallow rules (added in T031) and that none of those URLs appear in the sitemap with the flag on
-- [ ] T103 [US8] Extend src/app/privacy-policy/content.mdx with an `id="accounts"` section: account fields, Google and Apple sign-in data, saved articles and follows, deletion (self-service, or on request via `readers:delete`). Add the `tc_session` and `tc_oauth_*` cookies (strictly necessary) to the cookie table (constitution §7.5)
-- [ ] T104 [P] [US8] Extend scripts/prune.ts and src/server/queries/maintenance.ts to delete expired or used `sign_in_tokens` and expired `reader_sessions` (data-model.md), with cases in tests/integration/maintenance.test.ts
-- [ ] T105 [P] [US8] Create scripts/readers-delete.ts and scripts/readers-stats.ts, with `readers:delete` and `readers:stats` entries in package.json. They print no personal data (contracts/operator-cli.md)
-- [ ] T106 [US8] Add the new tables to the restore drill notes and document provider setup in docs/operations.md: the Postmark server and sending domain (SPF, DKIM, Return-Path), the Google OAuth client and redirect URI, the Apple Services ID, key and domain verification, the new secrets per environment, and turning on `FEATURE_READER_ACCOUNTS`
+- [X] T102 [US8] Extend tests/e2e/sitemap-robots.spec.ts to assert the `/sign-in`, `/account` and `/auth/` disallow rules (added in T031) and that none of those URLs appear in the sitemap with the flag on
+- [X] T103 [US8] Extend src/app/privacy-policy/content.mdx with an `id="accounts"` section: account fields, Google and Apple sign-in data, saved articles and follows, deletion (self-service, or on request via `readers:delete`). Add the `tc_session` and `tc_oauth_*` cookies (strictly necessary) to the cookie table (constitution §7.5)
+- [X] T104 [P] [US8] Extend scripts/prune.ts and src/server/queries/maintenance.ts to delete expired or used `sign_in_tokens` and expired `reader_sessions` (data-model.md), with cases in tests/integration/maintenance.test.ts
+- [X] T105 [P] [US8] Create scripts/readers-delete.ts and scripts/readers-stats.ts, with `readers:delete` and `readers:stats` entries in package.json. They print no personal data (contracts/operator-cli.md)
+- [X] T106 [US8] Add the new tables to the restore drill notes and document provider setup in docs/operations.md: the Postmark server and sending domain (SPF, DKIM, Return-Path), the Google OAuth client and redirect URI, the Apple Services ID, key and domain verification, the new secrets per environment, and turning on `FEATURE_READER_ACCOUNTS`
 
 **Checkpoint**: Release B is complete. Turn the flag on in staging, verify Google and Apple (quickstart B12), then production.
 
@@ -480,7 +479,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 - [X] T112 Release A gate: run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:integration`, `npm run test:e2e`, `npm run build`, `node scripts/ci/check-bundle-size.mjs` and `npm run lhci` with the flag off, and fix any failure
 - [X] T113 Release A gate: run quickstart.md section 1 (A1–A13) manually at 375px and 1280px and record the results in the PR
 - [ ] T114 Release A gate: do the SC-001 side-by-side review of the Home, Article, Category, Topic, Tag and Author screens against the design canvas. List any differences in the PR for the design owner's sign-off
-- [ ] T115 Release B gate: with `FEATURE_READER_ACCOUNTS=true` and `EMAIL_TRANSPORT=outbox`, run the full CI suite plus quickstart.md section 2 (B1–B11), and confirm tests/e2e/leakage.spec.ts passes (SC-009)
+- [X] T115 Release B gate: with `FEATURE_READER_ACCOUNTS=true` and `EMAIL_TRANSPORT=outbox`, run the full CI suite plus quickstart.md section 2 (B1–B11), and confirm tests/e2e/leakage.spec.ts passes (SC-009)
 - [ ] T116 Release B gate: run `/security-review` on the Release B diff (auth services, route handlers, proxy changes) and resolve the findings before turning the flag on in staging
 - [ ] T117 Mark spec checklist items and the plan's Release A and B status in specs/002-site-redesign/plan.md "Delivery Order" when each release merges
 

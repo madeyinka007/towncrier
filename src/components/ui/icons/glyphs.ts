@@ -110,6 +110,23 @@ export const youtubePlay: GlyphData = {
   flip: true,
 };
 
+// Feature 002 (Release B): Login, Save article.
+export const user: GlyphData = {
+  viewBox: "0 0 1280 1792",
+  d: "M1280 137q0 -109 -62.5 -187t-150.5 -78h-854q-88 0 -150.5 78t-62.5 187q0 85 8.5 160.5t31.5 152t58.5 131t94 89t134.5 34.5q131 -128 313 -128t313 128q76 0 134.5 -34.5t94 -89t58.5 -131t31.5 -152t8.5 -160.5zM1024 1024q0 -159 -112.5 -271.5t-271.5 -112.5t-271.5 112.5t-112.5 271.5t112.5 271.5t271.5 112.5t271.5 -112.5t112.5 -271.5z",
+  flip: true,
+};
+export const bookmark: GlyphData = {
+  viewBox: "0 0 1280 1792",
+  d: "M1164 1408q23 0 44 -9q33 -13 52.5 -41t19.5 -62v-1289q0 -34 -19.5 -62t-52.5 -41q-19 -8 -44 -8q-48 0 -83 32l-441 424l-441 -424q-36 -33 -83 -33q-23 0 -44 9q-33 13 -52.5 41t-19.5 62v1289q0 34 19.5 62t52.5 41q21 9 44 9h1048z",
+  flip: true,
+};
+export const bookmarkO: GlyphData = {
+  viewBox: "0 0 1280 1792",
+  d: "M1152 1280h-1024v-1242l423 406l89 85l89 -85l423 -406v1242zM1164 1408q23 0 44 -9q33 -13 52.5 -41t19.5 -62v-1289q0 -34 -19.5 -62t-52.5 -41q-19 -8 -44 -8q-48 0 -83 32l-441 424l-441 -424q-36 -33 -83 -33q-23 0 -44 9q-33 13 -52.5 41t-19.5 62v1289q0 34 19.5 62t52.5 41q21 9 44 9h1048z",
+  flip: true,
+};
+
 /** Name → glyph map for server components (never import this from a "use client" file). */
 export const GLYPHS = {
   "angle-left": angleLeft,
@@ -132,6 +149,9 @@ export const GLYPHS = {
   whatsapp: whatsapp,
   "x-twitter": xTwitter,
   "youtube-play": youtubePlay,
+  user: user,
+  bookmark: bookmark,
+  "bookmark-o": bookmarkO,
 } as const;
 
 export type GlyphName = keyof typeof GLYPHS;

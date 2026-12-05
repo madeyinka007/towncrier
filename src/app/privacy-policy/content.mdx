@@ -8,11 +8,13 @@ _Last updated: December 5, 2026_
 
 <h2 id="cookies">Cookies</h2>
 
-| Cookie         | Purpose                                                                                                                                                                        | Lifetime      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| `tc_vid`       | A random, anonymous identifier so a like counts once and a view counts once per day. It is not linked to your name, email or any other personal data.                          | 1 year        |
-| `tc_consent`   | Remembers whether you accepted or declined analytics cookies.                                                                                                                  | 6 months      |
-| `_ga`, `_ga_*` | Google Analytics 4. Set **only after you click Accept** on the cookie banner. Used to count page views and reading activity in aggregate. Advertising features are always off. | Up to 2 years |
+| Cookie         | Purpose                                                                                                                                                                        | Lifetime                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- |
+| `tc_vid`       | A random, anonymous identifier so a like counts once and a view counts once per day. It is not linked to your name, email or any other personal data.                          | 1 year                                 |
+| `tc_session`   | Only if you sign in: keeps you signed in. Holds a random token; we store only a one-way hash of it.                                                                            | Up to 180 days, ends when you sign out |
+| `tc_oauth_*`   | Only while you sign in with Google or Apple: protects that sign-in from forgery.                                                                                               | 10 minutes                             |
+| `tc_consent`   | Remembers whether you accepted or declined analytics cookies.                                                                                                                  | 6 months                               |
+| `_ga`, `_ga_*` | Google Analytics 4. Set **only after you click Accept** on the cookie banner. Used to count page views and reading activity in aggregate. Advertising features are always off. | Up to 2 years                          |
 
 You can change your analytics choice at any time with **Cookie settings** at the bottom of every page. Declining analytics does not stop likes or view counts from working.
 
@@ -28,13 +30,17 @@ You can change your analytics choice at any time with **Cookie settings** at the
 
 When you send a tip or share your story, we store your message, the page you sent it from, the reporter it was meant for (on author pages), and, only if you give them, your name and an email address so we can reply. We also store the same one-way hash of your IP address used for comments, to stop spam. Tips are read only by our newsroom, are never published as they are, and are deleted after 12 months, or sooner if you ask us.
 
+<h3 id="accounts">Reader accounts</h3>
+
+An account is optional. If you create one we store your email address, a display name, when you joined, the articles you save and the topics and reporters you follow. If you sign in with Google or Apple we also store that provider's account identifier, so we can recognise you next time, and use the name and verified email they share with us. We never receive or store a password. Sign-in links we email you work once, expire after 15 minutes and are stored only as a one-way hash. You can delete your account at any time from your account page: your account, saved articles and follows are deleted straight away, and they leave our backups within 30 days. Comments you posted stay as they are, because they were never linked to your account.
+
 **Rate limiting.** To protect forms from abuse we keep short-lived counters keyed by the same one-way hash. They are deleted within a day.
 
 **Server logs.** Our logs record errors and timings. They never contain your email address, IP address or comment text.
 
 ## Your rights
 
-You can ask us to see, correct or delete the personal data we hold about you: your comments, your comment email address, or your newsletter subscription. Email us at the address below. Tell us the email address or display name you used and, for comments, the article. We will respond within 30 days.
+You can ask us to see, correct or delete the personal data we hold about you: your comments, your comment email address, your newsletter subscription, your tips or your reader account. Email us at the address below. Tell us the email address or display name you used and, for comments, the article. We will respond within 30 days.
 
 <h2 id="contact">Contact</h2>
 

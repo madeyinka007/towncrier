@@ -75,6 +75,10 @@ test.describe("US4 — topic pages (feature 002)", () => {
   });
 
   test("no Follow button while reader accounts are off", async ({ page }) => {
+    test.skip(
+      process.env.FEATURE_READER_ACCOUNTS === "true",
+      "accounts are enabled on this server",
+    );
     await page.goto(path);
     await expect(page.getByRole("button", { name: /Follow/ })).toHaveCount(0);
   });

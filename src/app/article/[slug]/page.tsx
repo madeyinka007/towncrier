@@ -11,6 +11,7 @@ import { LazyReadDepthTracker, LazyViewBeacon } from "@/components/article/LazyA
 import { LikeButton } from "@/components/engagement/LikeButton";
 import { LikeControl } from "@/components/engagement/LikeControl";
 import { CommentForm } from "@/components/engagement/CommentForm";
+import { SaveButton } from "@/components/engagement/SaveButton";
 import { CommentList } from "@/components/engagement/CommentList";
 import { submitCommentAction } from "@/server/actions/comment-actions";
 import { COMMENTS_PAGE_SIZE, getApprovedComments } from "@/server/queries/comments";
@@ -199,14 +200,17 @@ export default async function ArticlePage({ params, searchParams }: Props) {
                 <span>Reading time: {readingMinutes(post.wordCount)} min read</span>
               </div>
             </div>
-            <a
-              href="#comments"
-              className="type-small inline-flex min-h-touch items-center gap-6 text-heading hover:text-accent"
-            >
-              <Icon name="comment-o" className="text-accent" />
-              {post.commentCount.toLocaleString("en-US")}
-              <span className="sr-only">{post.commentCount === 1 ? "comment" : "comments"}</span>
-            </a>
+            <div className="flex items-center gap-16">
+              <a
+                href="#comments"
+                className="type-small inline-flex min-h-touch items-center gap-6 text-heading hover:text-accent"
+              >
+                <Icon name="comment-o" className="text-accent" />
+                {post.commentCount.toLocaleString("en-US")}
+                <span className="sr-only">{post.commentCount === 1 ? "comment" : "comments"}</span>
+              </a>
+              <SaveButton postId={post.id} next={path} />
+            </div>
           </div>
           {post.featuredImagePublicId ? (
             <figure className="m-0">

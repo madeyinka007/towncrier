@@ -7,6 +7,7 @@ import { ArchiveHeader } from "@/components/archive/ArchiveHeader";
 import { AuthorAvatar } from "@/components/article/AuthorAvatar";
 import { JsonLd } from "@/components/article/JsonLd";
 import { PostCard } from "@/components/article/PostCard";
+import { FollowButton } from "@/components/engagement/FollowButton";
 import { NewsletterForm } from "@/components/engagement/NewsletterForm";
 import { TipPanel } from "@/components/engagement/TipPanel";
 import { MostReadList } from "@/components/home/MostReadList";
@@ -130,13 +131,15 @@ export default async function AuthorPage(props: Props) {
         }
         description={author.bio}
         actions={
-          // Follow (account-based, FR-028) is added here by Release B (tasks T098).
-          <a
-            href="#tip"
-            className="type-button inline-flex h-button items-center border border-border bg-surface px-20 text-heading hover:border-accent hover:text-accent"
-          >
-            Send a tip
-          </a>
+          <>
+            <FollowButton target={{ type: "author", id: author.id }} label="Follow" next={path} />
+            <a
+              href="#tip"
+              className="type-button inline-flex h-button items-center border border-border bg-surface px-20 text-heading hover:border-accent hover:text-accent"
+            >
+              Send a tip
+            </a>
+          </>
         }
         aside={
           <dl className="m-0 grid grid-cols-2 border border-border-nav bg-surface-soft">

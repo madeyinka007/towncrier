@@ -13,5 +13,7 @@ run(async () => {
     ["rate-limit windows", result.rateLimits],
     ["view events", result.viewEvents],
     ["tips", result.tips],
+    ["sign-in links", result.signInTokens],
+    ["sessions", result.sessions],
   ]);
 });

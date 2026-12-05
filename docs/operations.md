@@ -12,7 +12,7 @@
 
 | Job | Schedule | Command |
 |---|---|---|
-| Prune rate limits, old view events and expired tips | daily | `npm run prune` |
+| Prune rate limits, old view events, expired tips, used sign-in links and expired sessions | daily | `npm run prune` |
 | Counter drift check | weekly | `npm run counts:reconcile -- --dry-run` |
 
 Run both from the migration image (`ghcr.io/<repo>:<sha>-migrate`) with `DATABASE_URL` and the other environment variables set.
@@ -36,6 +36,24 @@ Tips caught by the spam checks are stored with status `spam`. `npm run prune` de
 - **Topic key story**: `npm run topic:upsert -- --name "<Topic>" --key-story <post-slug>`; the newest story is used when it is unset, unpublished or no longer in the topic.
 - **Author role and joined year**: `npm run author:upsert -- --name "<Name>" --role "City reporter" --joined 2019`.
 - **Standfirst and photo caption**: `standfirst:` and `lead_caption:` front matter in `post:import`.
+
+## Reader accounts (feature 002 Release B)
+
+Reader accounts stay off until `FEATURE_READER_ACCOUNTS=true`. While off, `/sign-in`, `/account` and `/auth/*` return 404 and no Login, Save or Follow controls render.
+
+**Before turning them on in an environment:**
+
+1. **Email (Postmark).** Create a Postmark server, verify the sending domain (SPF, DKIM, Return-Path) and turn tracking off on the transactional stream. Set `EMAIL_TRANSPORT=postmark`, `POSTMARK_SERVER_TOKEN` and `EMAIL_FROM` (an address on the verified domain).
+2. **Secrets.** Set `AUTH_SECRET` (`openssl rand -hex 32`). It signs Save/Follow intents and the OAuth state cookie; rotating it signs everyone out of an in-progress Google/Apple sign-in, but not out of existing sessions.
+3. **Google (optional).** In Google Cloud, create an OAuth client (Web application) with the redirect URI `{SITE_URL}/auth/google/callback`. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+4. **Apple (optional).** In Apple Developer, create a Services ID with Sign in with Apple, register and verify the site's domain, add the return URL `{SITE_URL}/auth/apple/callback`, and create a key. Set `APPLE_CLIENT_ID` (the Services ID), `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` (the `.p8` contents; newlines may be written as `\n`). Apple only works on a real HTTPS domain, so test it on staging.
+5. Set `FEATURE_READER_ACCOUNTS=true`, deploy to staging, run quickstart section 2 (B1–B12), then production.
+
+Each provider button appears only when its variables are set; the emailed link always works.
+
+**Requests and support.** Deletion requests: `npm run readers:delete -- --email <address>` (prints only `deleted` or `not found`). Counts only: `npm run readers:stats`. Reader accounts are never listed or exported in bulk. Backups containing deleted accounts age out within 30 days (see the backup schedule below); keep backup retention at 30 days or less.
+
+**Security events** are logged without personal data: `reader.sign_in_requested`, `reader.signed_in`, `reader.sign_in_failed` (with a reason), `reader.signed_out`, `reader.account_created`, `reader.identity_linked` and `reader.account_deleted`.
 
 ## Launch checks (feature 002, research R-33)
 

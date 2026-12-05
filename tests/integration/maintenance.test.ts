@@ -57,7 +57,13 @@ describe("prune", () => {
       { postId: published.id, visitorId: V(1), viewDate: "2026-08-01" },
       { postId: published.id, visitorId: V(2), viewDate: "2026-11-30" },
     ]);
-    expect(await prune(now)).toEqual({ rateLimits: 1, viewEvents: 1, tips: 0 });
+    expect(await prune(now)).toEqual({
+      rateLimits: 1,
+      viewEvents: 1,
+      tips: 0,
+      signInTokens: 0,
+      sessions: 0,
+    });
     expect(await db.select().from(postViewEvents)).toHaveLength(1);
   });
 

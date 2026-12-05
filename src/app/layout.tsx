@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { preconnect } from "react-dom";
 import { SITE } from "@/config/site";
 import { Footer } from "@/components/layout/Footer";
+import { AccountMenu } from "@/components/layout/AccountMenu";
 import { Header } from "@/components/layout/Header";
 import { LazyConsentBanner } from "@/components/layout/LazyConsentBanner";
 import { CookieSettingsButton } from "@/components/layout/CookieSettingsButton";
@@ -85,7 +86,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Script>
         ) : null}
         <SkipLink />
-        <Header categories={categories} pathname={pathname} />
+        <Header categories={categories} pathname={pathname} accountSlot={<AccountMenu />} />
         <main id="main" tabIndex={-1} className="outline-none">
           {children}
         </main>

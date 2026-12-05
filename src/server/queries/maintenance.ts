@@ -1,4 +1,5 @@
 import "server-only";
+import { pruneReaderTokens } from "./readers";
 import { deleteTipsBefore } from "./tips";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
@@ -58,7 +59,13 @@ export async function reconcileCounters(): Promise<number> {
 export async function prune(
   now: Date = new Date(),
   tipRetentionDays = 365,
-): Promise<{ rateLimits: number; viewEvents: number; tips: number }> {
+): Promise<{
+  rateLimits: number;
+  viewEvents: number;
+  tips: number;
+  signInTokens: number;
+  sessions: number;
+}> {
   const rateLimits = await deleteRateLimitsBefore(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const cutoff = new Date(now.getTime() - 90 * 86_400_000).toISOString().slice(0, 10);
   const deleted = await db
@@ -69,5 +76,13 @@ export async function prune(
   const tipsDeleted = await deleteTipsBefore(
     new Date(now.getTime() - tipRetentionDays * 86_400_000),
   );
-  return { rateLimits, viewEvents: deleted.length, tips: tipsDeleted };
+  // Release B: used or expired sign-in links and expired sessions (data-model.md).
+  const reader = await pruneReaderTokens(now);
+  return {
+    rateLimits,
+    viewEvents: deleted.length,
+    tips: tipsDeleted,
+    signInTokens: reader.tokens,
+    sessions: reader.sessions,
+  };
 }

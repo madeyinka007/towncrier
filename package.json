@@ -39,6 +39,8 @@
     "newsletter:export": "tsx --conditions=react-server --env-file-if-exists=.env scripts/newsletter-export.ts",
     "newsletter:unsubscribe": "tsx --conditions=react-server --env-file-if-exists=.env scripts/newsletter-unsubscribe.ts",
     "settings:set": "tsx --conditions=react-server --env-file-if-exists=.env scripts/settings-set.ts",
+    "readers:delete": "tsx --conditions=react-server --env-file-if-exists=.env scripts/readers-delete.ts",
+    "readers:stats": "tsx --conditions=react-server --env-file-if-exists=.env scripts/readers-stats.ts",
     "tips:list": "tsx --conditions=react-server --env-file-if-exists=.env scripts/tips-list.ts",
     "tips:mark": "tsx --conditions=react-server --env-file-if-exists=.env scripts/tips-mark.ts",
     "tips:delete": "tsx --conditions=react-server --env-file-if-exists=.env scripts/tips-delete.ts",
