@@ -5,7 +5,6 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { ArticleBody } from "@/components/article/ArticleBody";
 import { JsonLd } from "@/components/article/JsonLd";
 import { PostImage } from "@/components/article/PostImage";
-import { PostMeta } from "@/components/article/PostMeta";
 import { PrevNextPost } from "@/components/article/PrevNextPost";
 import { ShareBar } from "@/components/article/ShareBar";
 import { LazyReadDepthTracker, LazyViewBeacon } from "@/components/article/LazyArticleTrackers";
@@ -23,8 +22,15 @@ import { TagList } from "@/components/article/TagList";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { Container } from "@/components/layout/Container";
 import { SidebarLayout } from "@/components/layout/SidebarLayout";
-import { TrendingList } from "@/components/article/TrendingList";
+import { ArticleSidebar } from "@/components/article/ArticleSidebar";
+import { AuthorAvatar } from "@/components/article/AuthorAvatar";
+import { AuthorBox } from "@/components/article/AuthorBox";
 import { CategoryTag } from "@/components/ui/CategoryTag";
+import { Icon } from "@/components/ui/icons/Icon";
+import Link from "next/link";
+import { formatLongDate } from "@/lib/dates";
+import { readingMinutes } from "@/lib/reading-time";
+import { listNavCategories } from "@/server/queries/categories";
 import { ogImageUrl } from "@/lib/cloudinary-loader";
 import { toIsoString } from "@/lib/dates";
 import { firstParam, pageParam, slugParam } from "@/lib/params";
@@ -36,7 +42,7 @@ import { getRelatedPosts } from "@/server/services/related";
 import {
   getPostNeighbors,
   getPublicPostBySlug,
-  listTrendingPosts,
+  listLatestPosts,
   type PostDetail,
 } from "@/server/queries/posts";
 import { getRedirectTarget } from "@/server/queries/redirects";
@@ -98,16 +104,18 @@ export default async function ArticlePage({ params, searchParams }: Props) {
   const post = await resolvePost(slug);
   // Invalid ?comments= values fall back to page 1 (comment pages are not separate documents).
   const commentPage = pageParam.catch(1).parse(firstParam(search.comments));
-  const [tree, tags, topics, neighbors, related, trending, nonce, approved] = await Promise.all([
-    getArticleBodyTree(post.id, post.bodyMarkdown),
-    listTagsForPost(post.id),
-    listTopicsForPost(post.id),
-    getPostNeighbors({ id: post.id, categoryId: post.categoryId, publishedAt: post.publishedAt }),
-    getRelatedPosts({ id: post.id, categoryId: post.categoryId }),
-    listTrendingPosts(5),
-    headers().then((h) => h.get("x-nonce") ?? undefined),
-    getApprovedComments(post.id, commentPage),
-  ]);
+  const [tree, tags, topics, neighbors, related, recent, categories, nonce, approved] =
+    await Promise.all([
+      getArticleBodyTree(post.id, post.bodyMarkdown),
+      listTagsForPost(post.id),
+      listTopicsForPost(post.id),
+      getPostNeighbors({ id: post.id, categoryId: post.categoryId, publishedAt: post.publishedAt }),
+      getRelatedPosts({ id: post.id, categoryId: post.categoryId }),
+      listLatestPosts(5),
+      listNavCategories(),
+      headers().then((h) => h.get("x-nonce") ?? undefined),
+      getApprovedComments(post.id, commentPage),
+    ]);
   const path = `/article/${post.slug}`;
   const crumbs = [
     { name: "Home", path: "/" },
@@ -135,27 +143,71 @@ export default async function ArticlePage({ params, searchParams }: Props) {
           breadcrumbJsonLd(crumbs),
         ]}
       />
-      <Breadcrumbs
-        items={[
-          { name: "Home", href: "/" },
-          { name: post.categoryName, href: `/category/${post.categorySlug}` },
-          { name: post.title },
-        ]}
-      />
-      <SidebarLayout sidebar={<TrendingList posts={trending.filter((p) => p.id !== post.id)} />}>
+      <SidebarLayout
+        sidebar={
+          <ArticleSidebar
+            source={path}
+            recent={recent.filter((p) => p.id !== post.id).slice(0, 4)}
+            categories={categories}
+          />
+        }
+      >
         <article className="flex min-w-0 flex-col gap-20">
-          <header className="flex flex-col items-start gap-12">
+          <header className="flex flex-col items-start gap-14">
+            <Breadcrumbs
+              items={[
+                { name: "Home", href: "/" },
+                { name: post.categoryName, href: `/category/${post.categorySlug}` },
+                { name: post.title },
+              ]}
+            />
             <CategoryTag href={`/category/${post.categorySlug}`}>{post.categoryName}</CategoryTag>
             <h1 className="type-article-title m-0 text-heading">{post.title}</h1>
-            <PostMeta
-              authorName={post.authorName}
-              publishedAt={post.publishedAt}
-              wordCount={post.wordCount}
-              viewCount={post.viewCount}
-              commentCount={post.commentCount}
-              bylineAnchor
-            />
+            <p className="type-body-lg m-0 text-body">{post.standfirst ?? post.excerpt}</p>
           </header>
+          <div
+            id="byline"
+            className="flex flex-wrap items-center justify-between gap-12 border-y border-border-light py-14"
+          >
+            <div className="flex items-center gap-12">
+              <AuthorAvatar name={post.authorName} publicId={post.authorAvatarPublicId} />
+              <div className="type-meta flex flex-col gap-2 text-meta">
+                <span>
+                  By{" "}
+                  <Link
+                    href={`/author/${post.authorSlug}`}
+                    className="type-meta-author text-accent hover:underline"
+                  >
+                    {post.authorName}
+                  </Link>
+                  {post.publishedAt ? (
+                    <>
+                      {" — "}
+                      <time dateTime={toIsoString(post.publishedAt)}>
+                        {formatLongDate(post.publishedAt)}
+                      </time>
+                    </>
+                  ) : null}{" "}
+                  in{" "}
+                  <Link
+                    href={`/category/${post.categorySlug}`}
+                    className="type-meta-author text-heading hover:text-accent"
+                  >
+                    {post.categoryName}
+                  </Link>
+                </span>
+                <span>Reading time: {readingMinutes(post.wordCount)} min read</span>
+              </div>
+            </div>
+            <a
+              href="#comments"
+              className="type-small inline-flex min-h-touch items-center gap-6 text-heading hover:text-accent"
+            >
+              <Icon name="comment-o" className="text-accent" />
+              {post.commentCount.toLocaleString("en-US")}
+              <span className="sr-only">{post.commentCount === 1 ? "comment" : "comments"}</span>
+            </a>
+          </div>
           {post.featuredImagePublicId ? (
             <figure className="m-0">
               <PostImage
@@ -164,9 +216,12 @@ export default async function ArticlePage({ params, searchParams }: Props) {
                 priority
                 sizes="(min-width: 1024px) 770px, 100vw"
               />
+              {post.leadCaption ? (
+                <figcaption className="type-small pt-8 text-meta">{post.leadCaption}</figcaption>
+              ) : null}
             </figure>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-12 border-y border-border-light py-12">
+          <div className="flex flex-wrap items-center justify-between gap-12">
             <ShareBar
               canonical={absoluteUrl(post.canonicalUrl ?? path)}
               title={post.title}
@@ -192,22 +247,30 @@ export default async function ArticlePage({ params, searchParams }: Props) {
           <LazyReadDepthTracker slug={post.slug} targetId="article-body" />
           <LazyViewBeacon postId={post.id} targetId="article-body" />
           <TagList tags={tags} topics={topics} />
+          <AuthorBox
+            name={post.authorName}
+            slug={post.authorSlug}
+            bio={post.authorBio}
+            avatarPublicId={post.authorAvatarPublicId}
+          />
           <PrevNextPost previous={neighbors.previous} next={neighbors.next} />
           <RelatedPosts posts={related} />
-          <CommentList
-            comments={approved.items}
-            total={approved.total}
-            page={commentPage}
-            pageSize={COMMENTS_PAGE_SIZE}
-            basePath={path}
-          />
-          <CommentForm
-            postId={post.id}
-            slug={post.slug}
-            signedTimestamp={signTimestamp(env.FORM_SIGNING_SECRET)}
-            action={submitCommentAction}
-            notice={commentNotice(firstParam(search.comment))}
-          />
+          <div id="comments" className="flex scroll-mt-30 flex-col gap-20">
+            <CommentList
+              comments={approved.items}
+              total={approved.total}
+              page={commentPage}
+              pageSize={COMMENTS_PAGE_SIZE}
+              basePath={path}
+            />
+            <CommentForm
+              postId={post.id}
+              slug={post.slug}
+              signedTimestamp={signTimestamp(env.FORM_SIGNING_SECRET)}
+              action={submitCommentAction}
+              notice={commentNotice(firstParam(search.comment))}
+            />
+          </div>
         </article>
       </SidebarLayout>
     </Container>

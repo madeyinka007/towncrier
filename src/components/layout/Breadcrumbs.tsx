@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/ui/icons/Icon";
+import { cn } from "@/lib/cn";
 
 export interface Crumb {
   name: string;
@@ -7,9 +8,10 @@ export interface Crumb {
 }
 
 /** Visible breadcrumb; mirrors the BreadcrumbList JSON-LD (constitution §9.3). */
-export function Breadcrumbs({ items }: { items: Crumb[] }) {
+/** `colour` overrides the default meta grey, e.g. on pale backgrounds where it lacks contrast. */
+export function Breadcrumbs({ items, colour }: { items: Crumb[]; colour?: string }) {
   return (
-    <nav aria-label="Breadcrumb" className="type-meta mb-16 text-meta">
+    <nav aria-label="Breadcrumb" className={cn("type-meta mb-16", colour ?? "text-meta")}>
       <ol className="m-0 flex list-none flex-wrap items-center gap-6 p-0">
         {items.map((item, index) => {
           const last = index === items.length - 1;

@@ -41,7 +41,8 @@ export function ArchiveHeader({
       )}
     >
       <Container className="py-30 lg:py-40">
-        <Breadcrumbs items={crumbs} />
+        {/* The meta grey is below 4.5:1 on the soft band, so it switches to body text there. */}
+        <Breadcrumbs items={crumbs} colour={tone === "soft" ? "text-body" : undefined} />
         <div
           className={cn(
             "grid items-end gap-30",

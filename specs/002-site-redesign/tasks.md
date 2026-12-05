@@ -187,7 +187,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 2
 
-- [ ] T042 [P] [US2] Extend tests/e2e/article.spec.ts:
+- [X] T042 [P] [US2] Extend tests/e2e/article.spec.ts:
   - all Article-screen elements are present (scenario 1)
   - the standfirst shows, or the excerpt when there is none (scenario 2)
   - "More from {Author}" leads to `/author/[slug]` (scenario 3)
@@ -197,10 +197,10 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 2
 
-- [ ] T043 [P] [US2] Support the new front-matter keys in the post importer (src/server/services/publishing-schemas.ts and scripts/post-import.ts): `standfirst` (`posts.standfirst`, data-model.md) and `lead_caption` (`posts.lead_caption`, data-model.md), matching the existing snake_case keys. The importer rejects `lead_caption` without `featured_image:`. Add integration cases to tests/integration/publishing.test.ts
-- [ ] T044 [P] [US2] Create src/components/article/AuthorBox.tsx (initials or avatar, name, role, bio, "More from {Author}" → `/author/[slug]`) and src/components/article/ArticleSidebar.tsx (`NewsletterForm` with source `article`, recent news, categories list)
-- [ ] T045 [US2] Point the tag pills in src/components/article/TagList.tsx and the topic pills to `/tag/[slug]` and `/topic/[slug]` (FR-017). Update src/server/services/search.ts so `/search?tag=` and `/search?topic=` still work
-- [ ] T046 [US2] Rebuild src/app/article/[slug]/page.tsx to FR-011:
+- [X] T043 [P] [US2] Support the new front-matter keys in the post importer (src/server/services/publishing-schemas.ts and scripts/post-import.ts): `standfirst` (`posts.standfirst`, data-model.md) and `lead_caption` (`posts.lead_caption`, data-model.md), matching the existing snake_case keys. The importer rejects `lead_caption` without `featured_image:`. Add integration cases to tests/integration/publishing.test.ts
+- [X] T044 [P] [US2] Create src/components/article/AuthorBox.tsx (initials or avatar, name, role, bio, "More from {Author}" → `/author/[slug]`) and src/components/article/ArticleSidebar.tsx (`NewsletterForm` with source `article`, recent news, categories list)
+- [X] T045 [US2] Point the tag pills in src/components/article/TagList.tsx and the topic pills to `/tag/[slug]` and `/topic/[slug]` (FR-017). Update src/server/services/search.ts so `/search?tag=` and `/search?topic=` still work
+- [X] T046 [US2] Rebuild src/app/article/[slug]/page.tsx to FR-011:
   - breadcrumb; headline and standfirst (fallback excerpt)
   - byline row with linked author, date, categories, reading time and comment count
   - lead image with `<figcaption>` from `leadCaption`
@@ -208,7 +208,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - `ArticleSidebar`
   - keep `LikeControl` in its `Suspense`, the lazy trackers, the `?comment` notices and the JSON-LD unchanged (FR-013)
   - leave a Save slot that renders nothing while the flag is off (filled in T098)
-- [ ] T047 [US2] Limit related stories to 3 in the article layout (src/server/services/related.ts caller or the `RelatedPosts` prop), keeping the ranking rules from constitution §8.7
+- [X] T047 [US2] Limit related stories to 3 in the article layout (src/server/services/related.ts caller or the `RelatedPosts` prop), keeping the ranking rules from constitution §8.7
 
 **Checkpoint**: Article pages match the design; SC-002 regressions pass.
 
