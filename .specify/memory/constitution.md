@@ -1,28 +1,24 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 2.0.0 → 2.0.1
-Bump rationale: PATCH. Records the products v2.0.0 delegated to the feature 002 plan and fixes
-three places where v2.0.0's own rules for Apple sign-in and robots did not agree. No change in
-intent.
+Version change: 2.0.1 → 2.0.2
+Bump rationale: PATCH. §11.3 could not be followed as written for Google sign-in: browsers send
+no `Origin` header on the GET redirect back from Google, and that GET is what completes the
+sign-in. The rule is reworded so the Origin check applies to POST handlers and GET OAuth
+callbacks are validated by `state`, PKCE and `nonce`. No change in intent.
+
+Found by /speckit-analyze on feature 002 (finding C1).
 
 Modified sections:
-  - §3.1: Reader authentication = Arctic 3 (OAuth/OIDC only) + in-repo session layer;
-    Transactional email = Postmark HTTP API via fetch (no SDK). Source: specs/002-site-redesign/
-    research.md R-20, R-27.
-  - §11.2: `form-action` may add the Google and Apple sign-in hosts while reader accounts are
-    enabled (research R-24).
-  - §11.3: PKCE where the provider supports it, otherwise `state` + `nonce` (Apple, research
-    R-23). The Apple OAuth state cookie is the single named exception to "SameSite=Lax or
-    stricter", because Apple's required `form_post` callback is a cross-site POST that v2.0.0
-    already allows.
-  - §9.4: robots.txt also disallows `/auth/` (contracts/routes.md).
+  - §11.3 CSRF: Origin check scoped to mutating POST Route Handlers (Apple's form POST callback
+    stays the one named exception); GET OAuth provider callbacks are exempt from the POST-only
+    rule and validated by `state`, PKCE (where supported) and `nonce`.
 
 Added sections: none. Removed sections: none.
 
 Templates requiring updates:
   - .specify/templates/*                  ✅ no edit needed
-  - specs/002-site-redesign/plan.md       ✅ Constitution Check already expects this PATCH
+  - specs/002-site-redesign/*             ✅ contracts/http-api.md already describes this behaviour
 
 Deferred TODOs: none.
 -->
@@ -930,11 +926,13 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 ### 11.3 CSRF
 
 - Reader sessions (Principle VI) are the only authenticated sessions. Server Actions rely on
-  Next.js's built-in Origin/Host check. Mutating Route Handlers, including OAuth callbacks
-  other than Apple's form POST, MUST reject requests whose `Origin` does not match
-  `NEXT_PUBLIC_SITE_URL`. OAuth flows MUST use `state`, PKCE where the provider supports it, and `nonce` for OpenID
-  Connect. Where a provider does not support PKCE (Apple), `state` and `nonce` are both required.
-- Sign-in, sign-out, account deletion and every account mutation MUST be POST requests. A GET on
+  Next.js's built-in Origin/Host check. Mutating POST Route Handlers MUST reject requests
+  whose `Origin` does not match `NEXT_PUBLIC_SITE_URL`, with one named exception: Apple's OAuth
+  `form_post` callback. OAuth provider callbacks reached by a GET redirect (Google) carry no
+  `Origin` header; they are validated by `state`, PKCE and `nonce` instead. OAuth flows MUST
+  use `state`, PKCE where the provider supports it, and `nonce` for OpenID Connect. Where a provider does not support PKCE (Apple), `state` and `nonce` are both required.
+- Sign-in, sign-out, account deletion and every account mutation MUST be POST requests, except
+  the OAuth provider callback that completes a sign-in the reader started with a POST. A GET on
   an emailed sign-in link MUST only show a confirm button, so link scanners cannot use it up.
 - Post-sign-in redirects accept only same-origin relative paths.
 - All cookies set by the app are `SameSite=Lax` or stricter, with one exception: the Apple OAuth
@@ -1245,4 +1243,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 2.0.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-05
+**Version**: 2.0.2 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-05
