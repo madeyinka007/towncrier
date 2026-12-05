@@ -27,3 +27,8 @@ export default function cloudinaryLoader({ src, width, quality }: LoaderArgs): s
 export function ogImageUrl(publicId: string): string {
   return cloudinaryUrl(publicId, "f_jpg,q_auto,c_fill,g_auto,w_1200,h_630");
 }
+
+/** Square author photo for ProfilePage structured data (feature 002). */
+export function avatarUrl(publicId: string): string {
+  return cloudinaryUrl(publicId, "f_jpg,q_auto,c_fill,g_face,w_400,h_400");
+}

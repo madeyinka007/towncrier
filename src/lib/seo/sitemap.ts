@@ -38,6 +38,36 @@ export function staticAndCategoryEntries(
   return entries;
 }
 
+export interface TermRef {
+  slug: string;
+  publicCount: number;
+  lastModified: Date | null;
+}
+
+/**
+ * Topic, tag or author pages (feature 002 FR-023, constitution §9.4): every term with at least one
+ * public post, page 1 bare and pages 2..N with ?page=, newest order only. `lastModified` is the
+ * newest `updated_at` among the term's public posts.
+ */
+export function termEntries(
+  base: string,
+  section: "topic" | "tag" | "author",
+  terms: TermRef[],
+  pageSize: number,
+): SitemapEntry[] {
+  const entries: SitemapEntry[] = [];
+  for (const t of terms) {
+    if (t.publicCount < 1) continue;
+    const lastModified = t.lastModified ?? undefined;
+    entries.push({ loc: `${base}/${section}/${t.slug}`, lastModified });
+    const pages = Math.ceil(t.publicCount / pageSize);
+    for (let p = 2; p <= pages; p++) {
+      entries.push({ loc: `${base}/${section}/${t.slug}?page=${p}`, lastModified });
+    }
+  }
+  return entries;
+}
+
 export function postEntries(base: string, posts: PostRef[]): SitemapEntry[] {
   return posts.map((p) => ({ loc: `${base}/article/${p.slug}`, lastModified: p.updatedAt }));
 }

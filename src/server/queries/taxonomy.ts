@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, max, ne, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/server/db/client";
-import { posts, postTags, postTopics, tags, topics } from "@/server/db/schema";
+import { authors, posts, postTags, postTopics, tags, topics } from "@/server/db/schema";
 import { publishedPostsWhere } from "./published";
 
 export interface TaxonomyTerm {
@@ -252,4 +252,50 @@ export async function listRelatedTags(tagId: string) {
   cacheLife("editorial");
   cacheTag("posts", "tags", `tag:${tagId}`);
   return findRelatedTags(tagId);
+}
+
+// Sitemap (feature 002): every topic, tag and author with public posts --------------------------
+
+export interface SitemapTerm {
+  slug: string;
+  publicCount: number;
+  lastModified: Date | null;
+}
+
+export async function findSitemapTerms(): Promise<{
+  topics: SitemapTerm[];
+  tags: SitemapTerm[];
+  authors: SitemapTerm[];
+}> {
+  const cols = { publicCount: count(posts.id), lastModified: max(posts.updatedAt) };
+  const [topicRows, tagRows, authorRows] = await Promise.all([
+    db
+      .select({ slug: topics.slug, ...cols })
+      .from(topics)
+      .innerJoin(postTopics, eq(postTopics.topicId, topics.id))
+      .innerJoin(posts, and(eq(posts.id, postTopics.postId), publishedPostsWhere()))
+      .groupBy(topics.slug)
+      .orderBy(asc(topics.slug)),
+    db
+      .select({ slug: tags.slug, ...cols })
+      .from(tags)
+      .innerJoin(postTags, eq(postTags.tagId, tags.id))
+      .innerJoin(posts, and(eq(posts.id, postTags.postId), publishedPostsWhere()))
+      .groupBy(tags.slug)
+      .orderBy(asc(tags.slug)),
+    db
+      .select({ slug: authors.slug, ...cols })
+      .from(authors)
+      .innerJoin(posts, and(eq(posts.authorId, authors.id), publishedPostsWhere()))
+      .groupBy(authors.slug)
+      .orderBy(asc(authors.slug)),
+  ]);
+  return { topics: topicRows, tags: tagRows, authors: authorRows };
+}
+
+export async function listSitemapTerms() {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", "topics", "tags", "authors");
+  return findSitemapTerms();
 }

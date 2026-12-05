@@ -295,7 +295,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - an empty Follow slot while the flag is off (filled in T098)
   - breadcrumb Home → Topics → {Topic}, `collectionPageJsonLd`, metadata via `listingCanonical` and `listingRobots`
 - [X] T064 [P] [US4] Add `--key-story <post-slug|none>` for `topics.key_post_id` (data-model.md) to scripts/topic-upsert.ts and `upsertTopic` in src/server/queries/editorial.ts. The post must be published and in the topic. Revalidate `topic:<id>` and `topics`
-- [ ] T065 [US4] Add topic entries (non-empty topics and their paginated pages, `lastModified` = newest post `updated_at`) to src/lib/seo/sitemap.ts, src/app/sitemap.xml/route.ts and src/app/sitemaps/[id]/route.ts, with unit cases in src/lib/seo/sitemap.test.ts
+- [X] T065 [US4] Add topic entries (non-empty topics and their paginated pages, `lastModified` = newest post `updated_at`) to src/lib/seo/sitemap.ts, src/app/sitemap.xml/route.ts and src/app/sitemaps/[id]/route.ts, with unit cases in src/lib/seo/sitemap.test.ts
 
 **Checkpoint**: Topic pages are live, indexable and in the sitemap.
 
@@ -327,7 +327,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - `ArchiveHeader` (name, count, latest date)
   - `SidebarLayout` (constitution §5.4): main column with `SortControl`, the three-column `PostCard` grid and `LoadMoreTagPosts`; sidebar with `RelatedTags` and the hot topics containing the tag
   - breadcrumb Home → Tags → {Tag}, `collectionPageJsonLd`, listing metadata
-- [ ] T073 [US5] Add tag entries to the sitemap builders in src/lib/seo/sitemap.ts and the sitemap routes, with unit cases
+- [X] T073 [US5] Add tag entries to the sitemap builders in src/lib/seo/sitemap.ts and the sitemap routes, with unit cases
 
 **Checkpoint**: Tag pages are live; SC-006 holds for Load more.
 
@@ -341,8 +341,8 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 6
 
-- [ ] T074 [P] [US6] Add integration tests to tests/integration/listings.test.ts: the author published count and covered categories (ordered by post count), the category filter, most read by author, and other reporters (authors with published posts, excluding self)
-- [ ] T075 [P] [US6] Add tests/e2e/author.spec.ts:
+- [X] T074 [P] [US6] Add integration tests to tests/integration/listings.test.ts: the author published count and covered categories (ordered by post count), the category filter, most read by author, and other reporters (authors with published posts, excluding self)
+- [X] T075 [P] [US6] Add tests/e2e/author.spec.ts:
   - scenario 1, the category filter is kept in the address, and the canonical is unfiltered
   - scenario 2, the "Send a tip" form stores `tips.author_id` (data-model.md)
   - scenario 3, 404s
@@ -352,13 +352,13 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 6
 
-- [ ] T076 [P] [US6] Create src/server/queries/authors.ts, each with a cached wrapper tagged `author:<id>`, `authors` and `posts`:
+- [X] T076 [P] [US6] Create src/server/queries/authors.ts, each with a cached wrapper tagged `author:<id>`, `authors` and `posts`:
   - `findAuthorBySlug`, returning `authors.role` and `authors.joined_year` (data-model.md) with the derived count and categories
   - `findAuthorPosts(authorId, categoryId | null, page)`
   - `findAuthorMostRead(authorId)`
   - `findOtherReporters(excludeId)`
-- [ ] T077 [P] [US6] Add `--role` for `authors.role` (data-model.md) and `--joined` for `authors.joined_year` (data-model.md) to scripts/author-upsert.ts and `upsertAuthor` in src/server/queries/editorial.ts. Revalidate `author:<id>`, `authors` and `posts`
-- [ ] T078 [US6] Create src/app/author/[slug]/page.tsx (FR-019):
+- [X] T077 [P] [US6] Add `--role` for `authors.role` (data-model.md) and `--joined` for `authors.joined_year` (data-model.md) to scripts/author-upsert.ts and `upsertAuthor` in src/server/queries/editorial.ts. Revalidate `author:<id>`, `authors` and `posts`
+- [X] T078 [US6] Create src/app/author/[slug]/page.tsx (FR-019):
   - `ArchiveHeader` (initials or avatar, role, bio, article count, year joined, categories covered)
   - `TipPanel` ("Send a tip" with `authorId`)
   - the latest story featured
@@ -366,7 +366,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
   - most read, other reporters, `NewsletterForm` (source `author:<slug>`, "Get {Author}'s reporting in your inbox", FR-021)
   - an empty Follow slot while the flag is off (filled in T098)
   - breadcrumb, `profilePageJsonLd`, listing metadata for the filter
-- [ ] T079 [US6] Add author entries to the sitemap builders in src/lib/seo/sitemap.ts and the sitemap routes, with unit cases
+- [X] T079 [US6] Add author entries to the sitemap builders in src/lib/seo/sitemap.ts and the sitemap routes, with unit cases
 
 **Checkpoint**: Release A is feature-complete. Run the Release A gate (Phase 11, T112–T117) and merge with `FEATURE_READER_ACCOUNTS=false`.
 

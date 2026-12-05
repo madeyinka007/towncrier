@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  termEntries,
   chunkCount,
   postEntries,
   SITEMAP_CHUNK,
@@ -58,5 +59,25 @@ describe("XML", () => {
 
   it("builds a sitemap index", () => {
     expect(sitemapIndexXml([`${BASE}/sitemaps/0.xml`])).toContain("<sitemapindex");
+  });
+});
+
+describe("termEntries (feature 002)", () => {
+  it("lists non-empty terms with their pages and newest update", () => {
+    const d = new Date("2026-12-01T00:00:00Z");
+    expect(
+      termEntries(
+        BASE,
+        "tag",
+        [
+          { slug: "housing", publicCount: 10, lastModified: d },
+          { slug: "empty", publicCount: 0, lastModified: null },
+        ],
+        9,
+      ),
+    ).toEqual([
+      { loc: `${BASE}/tag/housing`, lastModified: d },
+      { loc: `${BASE}/tag/housing?page=2`, lastModified: d },
+    ]);
   });
 });

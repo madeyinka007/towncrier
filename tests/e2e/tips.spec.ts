@@ -25,7 +25,7 @@ test.describe("US3 — tips (FR-022)", () => {
     const stamp = `e2e-tip-${Date.now()}`;
     await page.goto(category);
     const panel = page.locator("#tip");
-    await panel.getByText("Send a tip", { exact: true }).first().click();
+    await panel.locator("summary").click();
     await panel.getByLabel("Your message").fill(`The ferry timetable changes next week ${stamp}`);
     await waitForSignature(page);
     await panel.getByRole("button", { name: "Send a tip" }).click();
@@ -39,7 +39,7 @@ test.describe("US3 — tips (FR-022)", () => {
   test("a too-fast submission is rejected with a plain message", async ({ page }) => {
     await page.goto(category);
     const panel = page.locator("#tip");
-    await panel.getByText("Send a tip", { exact: true }).first().click();
+    await panel.locator("summary").click();
     await panel.getByLabel("Your message").fill("This was submitted far too quickly.");
     await panel.getByRole("button", { name: "Send a tip" }).click();
     await expect(page).toHaveURL(/\?tip=invalid#tip$/);
@@ -54,7 +54,7 @@ test.describe("US3 — tips without JavaScript", () => {
     const stamp = `e2e-nojs-tip-${Date.now()}`;
     await page.goto(category);
     const panel = page.locator("#tip");
-    await panel.getByText("Send a tip", { exact: true }).first().click();
+    await panel.locator("summary").click();
     await panel.getByLabel("Your message").fill(`Road closure on Station Road ${stamp}`);
     await waitForSignature(page);
     await panel.getByRole("button", { name: "Send a tip" }).click();

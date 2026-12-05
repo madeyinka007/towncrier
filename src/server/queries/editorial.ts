@@ -239,6 +239,9 @@ export async function upsertAuthor(values: {
   name: string;
   bio?: string | null;
   avatarPublicId?: string | null;
+  /** Feature 002 data-model.md § authors.role and authors.joined_year. */
+  role?: string | null;
+  joinedYear?: number | null;
 }) {
   const set = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
   const [row] = await db

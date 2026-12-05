@@ -1,10 +1,29 @@
 import { connection } from "next/server";
 import { SITE } from "@/config/site";
-import { postEntries, SITEMAP_CHUNK, staticAndCategoryEntries, urlsetXml } from "@/lib/seo/sitemap";
+import {
+  postEntries,
+  SITEMAP_CHUNK,
+  staticAndCategoryEntries,
+  termEntries,
+  urlsetXml,
+} from "@/lib/seo/sitemap";
 import { listCategoryPageCounts } from "@/server/queries/categories";
+import { listSitemapTerms } from "@/server/queries/taxonomy";
+import { PAGE_SIZES } from "@/server/services/page-sizes";
 import { getPublicPostCount, listSitemapPosts } from "@/server/queries/posts";
 
 /** Child sitemaps used only when public posts exceed 45,000 (research.md R-18). */
+/** Static, category, topic, tag and author entries (everything except articles). */
+async function nonArticleEntries() {
+  const [categories, terms] = await Promise.all([listCategoryPageCounts(), listSitemapTerms()]);
+  return [
+    ...staticAndCategoryEntries(SITE.url, categories),
+    ...termEntries(SITE.url, "topic", terms.topics, PAGE_SIZES.topic),
+    ...termEntries(SITE.url, "tag", terms.tags, PAGE_SIZES.tag),
+    ...termEntries(SITE.url, "author", terms.authors, PAGE_SIZES.author),
+  ];
+}
+
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
@@ -18,8 +37,7 @@ export async function GET(
         "cache-control": "public, max-age=600",
       },
     });
-  if (id === "static.xml")
-    return xml(urlsetXml(staticAndCategoryEntries(SITE.url, await listCategoryPageCounts())));
+  if (id === "static.xml") return xml(urlsetXml(await nonArticleEntries()));
   const match = /^(\d{1,4})\.xml$/.exec(id);
   if (!match) return new Response("Not found", { status: 404 });
   const index = Number(match[1]);

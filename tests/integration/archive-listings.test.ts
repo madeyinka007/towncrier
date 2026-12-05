@@ -2,7 +2,20 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
 import { posts, topics } from "@/server/db/schema";
-import { findPublicPostsPage, findTopicKeyStories, inTopic } from "@/server/queries/posts";
+import {
+  findAuthorBySlug,
+  findAuthorCategories,
+  findOtherReporters,
+} from "@/server/queries/authors";
+import {
+  byAuthor,
+  findPublicPostsPage,
+  findTopicKeyStories,
+  findTrendingPosts,
+  inCategory,
+  inTopic,
+} from "@/server/queries/posts";
+import { and } from "drizzle-orm";
 import {
   findHotTopics,
   findRelatedTags,
@@ -13,6 +26,7 @@ import {
 } from "@/server/queries/taxonomy";
 import {
   closeTestPools,
+  createAuthor,
   createPost,
   createTag,
   createTopic,
@@ -194,5 +208,81 @@ describe("tag pages (US5)", () => {
     });
     expect((await findTopicsForTag(f.inflation.id)).map((t) => t.slug)).toEqual(["cost-of-living"]);
     expect(await findTopicsForTag(f.rates.id)).toEqual([]);
+  });
+});
+
+describe("author pages (US6)", () => {
+  async function authorFixture() {
+    const f = await seedFixtures(); // Jane Doe has one public Business post
+    const amara = await createAuthor({
+      name: "Amara Okafor",
+      slug: "amara-okafor",
+      role: "City reporter",
+      joinedYear: 2019,
+    });
+    const quiet = await createAuthor({ name: "Quiet Writer", slug: "quiet-writer" });
+    const made = [];
+    for (let i = 0; i < 3; i++) {
+      made.push(
+        await createPost({
+          title: `Amara Politics ${i}`,
+          categoryId: f.politics.id,
+          authorId: amara.id,
+          publishedAt: daysAgo(i + 1),
+        }),
+      );
+    }
+    made.push(
+      await createPost({
+        title: "Amara Business",
+        categoryId: f.business.id,
+        authorId: amara.id,
+        publishedAt: daysAgo(5),
+      }),
+    );
+    await createPost({
+      title: "Quiet Draft",
+      categoryId: f.business.id,
+      authorId: quiet.id,
+      status: "draft",
+      publishedAt: null,
+    });
+    return { f, amara, made };
+  }
+
+  it("derives the article count and returns role and joined year; empty authors are not found", async () => {
+    await authorFixture();
+    const author = await findAuthorBySlug("amara-okafor");
+    expect(author).toMatchObject({ role: "City reporter", joinedYear: 2019, publicCount: 4 });
+    expect(await findAuthorBySlug("quiet-writer")).toBeNull();
+  });
+
+  it("derives covered categories, most used first", async () => {
+    const { amara } = await authorFixture();
+    expect((await findAuthorCategories(amara.id)).map((c) => [c.slug, c.publicCount])).toEqual([
+      ["politics", 3],
+      ["business", 1],
+    ]);
+  });
+
+  it("filters the author's stories by category", async () => {
+    const { f, amara, made } = await authorFixture();
+    const rows = await findPublicPostsPage({
+      where: and(byAuthor(amara.id), inCategory(f.business.id)),
+      page: 1,
+      pageSize: 12,
+    });
+    expect(rows.map((p) => p.id)).toEqual([made[3]!.id]);
+  });
+
+  it("ranks the author's most read by 7-day views, only their own stories", async () => {
+    const { amara } = await authorFixture();
+    const ranked = await findTrendingPosts(4, new Date(), byAuthor(amara.id));
+    expect(ranked.every((p) => p.authorSlug === "amara-okafor")).toBe(true);
+  });
+
+  it("lists other reporters with public posts, excluding the author", async () => {
+    const { amara } = await authorFixture();
+    expect((await findOtherReporters(amara.id)).map((r) => r.slug)).toEqual(["jane-doe"]);
   });
 });
