@@ -1,25 +1,41 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 1.1.0 → 1.1.1
-Bump rationale: PATCH. Clarifies §4.3 so it agrees with §7.2; no change in intent and no code
-change required (the implementation already behaves this way).
+Version change: 1.1.1 → 2.0.0
+Bump rationale: MAJOR. Redefines Principle VI and §15 constraint 1 to allow optional reader
+accounts (§16.3 names "allowing authentication" as a MAJOR change). It also widens §1.2/§1.3 scope.
+
+Reason (feature 002, site redesign; decisions recorded in specs/002-site-redesign/spec.md,
+Clarifications, Session 2026-12-05): the new design adds topic, tag and author pages, a Terms of
+Use page, a Login link with Save article and Follow, tip forms, a Community block, a Highlights
+slider and a new homepage block order. The project owner chose to build all of them.
 
 Modified sections:
-  - §4.3 Caching and revalidation: documents the `editorial` cacheLife profile for queries that
-    decide post visibility, short-lived caching of "not found" lookups, and the `trending` tag
-    already used by the trending query (§8.4).
+  - §1.2 In scope: adds topic, tag, author, Terms of Use and account pages; reader accounts,
+    saved articles, following and tips as reader features.
+  - §1.3 Out of scope: narrows the accounts exclusion (passwords, roles, admin login and
+    other identity providers stay out); removes tag/topic/author archive pages and the
+    Community block and login link from the excluded list; allows transactional sign-in email.
+  - Principle VI: "Anonymous by Design (No Accounts)" → "Anonymous by Default, Optional Reader
+    Accounts".
+  - §3.1: adds Reader authentication and Transactional email rows (product chosen in the 002 plan).
+  - §4.3: new cache tags; personalised data never enters the shared cache.
+  - §5.4: new homepage block order. §5.5: adds the redesign's components.
+  - §6.2: new tables and columns. §7.5: privacy policy covers accounts and tips.
+  - §8.7: tags and topics link to their own pages. New §8.8 Reader accounts, §8.9 Tips.
+  - §9.3, §9.4: structured data and sitemap/robots for the new pages.
+  - §11.3, §11.4, §11.5: session cookie, sign-in rate limits, new secrets.
+  - §15 constraint 1: redefined.
 
-Reason (approved by the project owner, December 2, 2026; amendment A1 in
-specs/001-news-publishing-site/constitution-amendments.md): §4.3's `hours` default for article
-and category pages could not satisfy §7.2's rule that a post becomes public within 15 minutes of
-its `published_at`.
-
-Added sections: none. Removed sections: none.
+Added sections: §8.8, §8.9. Removed sections: none.
 
 Templates requiring updates:
-  - .specify/templates/*                     ✅ no edit needed
-  - specs/001-news-publishing-site/plan.md   ✅ Complexity Tracking entry already describes this
+  - .specify/templates/*                    ✅ no edit needed (Constitution Check reads §2 and §15)
+  - specs/001-news-publishing-site/*        ⚠ historical; describes the v1.x scope, left as is
+  - specs/002-site-redesign/spec.md         ✅ written against this version
+
+Follow-up: §3.1 product choices for reader authentication and transactional email are made in
+the feature 002 plan and recorded here by a PATCH amendment before implementation.
 
 Deferred TODOs: none.
 -->
@@ -60,7 +76,13 @@ without architectural rewrites.
 | Homepage | `/` | Yes |
 | Category page | `/category/[slug]` (paginated with `?page=N`) | Yes |
 | Post detail page | `/article/[slug]` | Yes |
+| Topic page | `/topic/[slug]` (paginated with `?page=N`) | Yes |
+| Tag page | `/tag/[slug]` (paginated with `?page=N`) | Yes |
+| Author page | `/author/[slug]` (paginated with `?page=N`) | Yes |
 | Privacy policy | `/privacy-policy` | Yes |
+| Terms of Use | `/terms` | Yes |
+| Sign-in | `/sign-in` | No (`noindex, nofollow`) |
+| Reader account (saved articles, following, settings) | `/account/**` | No (`noindex, nofollow`) |
 | Search results | `/search?q=…` | No (`noindex, follow`) |
 | XML sitemap | `/sitemap.xml` | n/a (machine-readable) |
 | Robots file | `/robots.txt` | n/a (machine-readable) |
@@ -69,22 +91,27 @@ without architectural rewrites.
 Leadership, Branding.
 
 **Reader features:** search, social sharing, post likes, post view counts, comments, newsletter
-subscription, tags and topics.
+subscription, tags and topics, optional reader accounts (Principle VI) with saved articles and
+following of topics and authors, and tip submissions (§8.9).
 
 **Non-functional:** Google Analytics 4, dynamic SEO metadata, crawlability, Docker-based
 environments, Git-based CI/CD.
 
 ### 1.3 Out of scope (MUST NOT be built without a constitutional amendment)
 
-- User accounts, registration, login, sessions, passwords, OAuth, magic links or roles.
+- Any account or sign-in other than the optional reader accounts of Principle VI: passwords,
+  roles or permissions, editor or admin login, and identity providers other than an emailed
+  sign-in link, Google and Apple.
 - A web-based admin panel or CMS UI. (Editorial content is managed per §7.1.)
 - Multi-tenancy, multiple sites or multiple languages.
 - Reader-uploaded media of any kind.
-- Advertising, paywalls, subscriptions with payment, or user profiles.
-- Tag or topic archive pages, author archive pages, and any page not listed in §1.2.
+- Advertising, paywalls, subscriptions with payment, or public reader profiles.
+- Any page not listed in §1.2.
 - Design-system blocks that serve features outside §1.2 (e.g. the reference design's ad banner,
-  Opinions, Community, login link, and lock icon). Components are adopted only for in-scope pages.
-- Sending newsletter emails. The platform collects subscriptions; delivery is a separate concern.
+  Opinions and lock icon). Components are adopted only for in-scope pages. The Community block
+  (newest stories from an editor-chosen category) and the Login link are in scope.
+- Sending newsletter or marketing emails. The platform collects subscriptions; delivery is a
+  separate concern. The only email the platform sends is the transactional sign-in link (§8.8).
 
 ## 2. Core Principles
 
@@ -192,24 +219,38 @@ done badly.
 **Verify:** E2E tests fetch raw HTML with JavaScript disabled and assert title, canonical, OG
 tags and JSON-LD (§12.4). Lighthouse SEO score ≥ 95 in CI (§10.3).
 
-### VI. Anonymous by Design (No Accounts)
+### VI. Anonymous by Default, Optional Reader Accounts
 
-**Why:** The product scope excludes identity. Engagement features must work for anonymous
-readers without creating hidden account systems.
+**Why:** Readers must get the whole public site without identifying themselves. Accounts exist
+only so a reader can keep saved articles and follows across devices, and they must stay small,
+passwordless and separate from anything editorial.
 
 **Rules**
 
-- No feature may require or create a user identity, password, session-based login or role.
+- Every public page and every engagement feature except Save and Follow MUST work fully for an
+  anonymous reader. Signing in MUST NOT change what a public page shows other than the reader's
+  own account state (signed-in header, saved and following state).
+- Reader accounts are optional and grant no editorial or operator rights. There are no roles.
+- Sign-in uses only an emailed single-use link (expires ≤ 15 minutes, stored only as a hash) or
+  Google or Apple sign-in. Passwords MUST NOT be stored or accepted. An account is keyed by its
+  verified, normalized email; a Google or Apple sign-in with the same verified email links to it.
+- A signed-in session is a random opaque token in a first-party, `HttpOnly`, `Secure`,
+  `SameSite=Lax` cookie, stored server-side only as a hash, with a fixed maximum lifetime and
+  revocation on sign-out and account deletion.
+- Account data is limited to: email, display name, linked providers, saved articles, follows
+  and timestamps. A reader MUST be able to delete the account; deletion removes this data within
+  30 days. Comments already posted remain content attributes, not account links.
 - Anonymous engagement (likes, view de-duplication) MUST use a random, opaque visitor ID stored
   in a first-party, `HttpOnly`, `Secure`, `SameSite=Lax` cookie (`tc_vid`, UUIDv4, 1-year
-  expiry). The visitor ID MUST NOT be linked to any personal data.
+  expiry). The visitor ID MUST NOT be linked to any personal data or to a reader account.
 - Raw IP addresses MUST NOT be persisted. Where an IP is needed for rate limiting or spam
   detection, store only `HMAC-SHA256(ip, IP_HASH_SECRET)`.
-- Comment author name and optional email are content attributes, not identities, and MUST NOT
-  be used to authorize anything.
+- Comment author name, tip contact details and newsletter email are content attributes, not
+  identities, and MUST NOT be used to authorize anything.
 
-**Verify:** Schema review rejects any `users`, `sessions`, `accounts` or `password*` table or
-column.
+**Verify:** Schema review rejects any `password*` column, any role or permission table, and any
+column linking `tc_vid` to a reader account. Tests confirm that public pages render identically
+(apart from account state) for signed-in and anonymous readers.
 
 ### VII. Untrusted Input, Trusted Output
 
@@ -297,6 +338,8 @@ budget fails the job.
 | ORM / migrations | Drizzle ORM + drizzle-kit | see §6 |
 | Validation | Zod | shared by Server Actions, Route Handlers and env parsing |
 | Media | Cloudinary | see §11.6 |
+| Reader authentication | Emailed sign-in link + Google and Apple (OpenID Connect) | product chosen in the feature 002 plan and recorded here by PATCH; Principle VI |
+| Transactional email | One provider, sign-in links only | product chosen in the feature 002 plan and recorded here by PATCH; §4.6 |
 | Fonts | `next/font/google` (Cardo, Public Sans) | self-hosted at build; no runtime Google Fonts requests |
 | Unit / integration tests | Vitest + React Testing Library | |
 | E2E tests | Playwright | |
@@ -359,7 +402,8 @@ New top-level folders under `src/` require a plan-level justification.
 ### 4.3 Caching and revalidation
 
 - Public read queries MUST be cached with Next.js Cache Components (`"use cache"`) and tagged
-  with `cacheTag`: `posts`, `post:<id>`, `category:<id>`, `nav`, `tags`, `topics`, `trending`.
+  with `cacheTag`: `posts`, `post:<id>`, `category:<id>`, `topic:<id>`, `tag:<id>`, `author:<id>`,
+  `nav`, `tags`, `topics`, `authors`, `settings`, `trending`.
 - Default `cacheLife`: article and category pages `hours`; homepage `minutes`; navigation and
   categories `days`.
 - Exception to the defaults: queries that decide whether a post is visible (post by slug,
@@ -369,8 +413,10 @@ New top-level folders under `src/` require a plan-level justification.
 - Content changes made via operator scripts (§7.1) MUST invalidate affected tags through the
   authenticated revalidation endpoint or script. Caches are invalidated by tag, never by
   redeploy.
-- Per-visitor data (has this visitor liked this post) MUST NOT be part of the cached page. It is
-  streamed in a `<Suspense>` boundary or resolved in the client island.
+- Per-visitor and per-reader data (has this visitor liked this post; is the reader signed in;
+  has the reader saved this article or followed this topic) MUST NOT be part of the cached page.
+  It is streamed in a `<Suspense>` boundary or resolved in the client island. Account pages are
+  never cached in a shared cache and are sent with `Cache-Control: private, no-store`.
 - Like, view and comment counts MAY be stale by up to 5 minutes on cached pages.
 
 ### 4.4 Error handling
@@ -461,9 +507,12 @@ section MUST be amended.
 - Content container: max width 1170px, centered, 15px side padding below `lg`.
 - Category and article pages use a main column plus right sidebar at about 2:1 from `lg` up.
   The sidebar stacks below the main column on smaller screens.
-- Homepage is a stack of titled blocks, each opened by a `SectionHeading`, in this order:
-  featured stories (lead story + supporting cards), trending, latest, one block per navigation
-  category, featured topics, newsletter. Blocks with no content MUST NOT render.
+- Homepage is a stack of blocks in this order: "Just in" headline ticker; top grid (story list,
+  lead story, two supporting cards); Trending this week; What's new with a sidebar of the
+  Community block and newsletter signup; Highlights slider; Latest news (paginated) with a
+  sidebar of Most read and a tag cloud; Hot topics. Titled blocks open with a `SectionHeading`.
+  Blocks with no content MUST NOT render.
+- Topic, tag and author pages use the same main column plus right sidebar as category pages.
 - Body text MUST be ≥ 14px. Interactive targets MUST be ≥ 44×44 px on touch viewports (padding
   may extend the hit area beyond the visual size).
 - No horizontal scrolling at any width from 320px up.
@@ -472,8 +521,10 @@ section MUST be amended.
 
 - UI MUST be built from the design system's component set, implemented as typed React
   components: Header, Footer, SectionHeading, PostCard, HeroTile, PostMeta, CategoryTag,
-  ArticleBody, ShareBar, PrevNextPost, Pagination, Newsletter, TextField, Button.
-  HighlightSlider and OpinionCard MAY be used only if a spec calls for them.
+  ArticleBody, ShareBar, PrevNextPost, Pagination, Newsletter, TextField, Button,
+  HighlightSlider, Ticker, TopGrid, ArchiveHeader (topic, tag and author headers), TipPanel,
+  SaveButton and FollowButton. OpinionCard MAY be used only if a spec calls for it. New
+  components are built from the existing tokens (§5.2).
 - One component per concept. Variants are expressed with a typed `variant` prop, not copied
   components. A second near-duplicate component MUST be refactored into variants.
 - Primitives in `components/ui/` MUST NOT contain data fetching or business logic.
@@ -539,6 +590,17 @@ Required tables (names are normative; columns listed are the minimum):
 | `comments` | Reader comments | `id`, `post_id` FK, `author_name` (1–80), `author_email` NULL (never displayed), `body` (2–2000), `status` (`pending`, `approved`, `rejected`, `spam`), `ip_hash`, `created_at` |
 | `newsletter_subscribers` | Email list | `id`, `email` (normalized), UNIQUE on `lower(email)`, `status` (`active`, `unsubscribed`), `consent_at`, `source` |
 | `rate_limits` | Fixed-window counters | `key`, `window_start`, `count`; PK (`key`, `window_start`) |
+| `reader_accounts` | Optional reader accounts (Principle VI) | `id`, `email` (normalized) UNIQUE on `lower(email)`, `display_name`, `created_at`, `deleted_at` NULL |
+| `reader_identities` | Linked sign-in providers | `account_id` FK `ON DELETE CASCADE`, `provider` (`google`, `apple`), `subject`; UNIQUE (`provider`, `subject`) |
+| `reader_sessions` | Signed-in sessions | `token_hash` PK, `account_id` FK `ON DELETE CASCADE`, `created_at`, `expires_at` |
+| `sign_in_tokens` | Emailed sign-in links | `token_hash` PK, `email`, `expires_at`, `used_at` NULL |
+| `saved_articles` | Reader's saved list | PK (`account_id`, `post_id`), both FK `ON DELETE CASCADE`, `created_at` |
+| `follows` | Followed topics and authors | `account_id` FK `ON DELETE CASCADE`, `topic_id` NULL, `author_id` NULL, exactly one set; UNIQUE per account and target, `created_at` |
+| `tips` | Reader tips for the newsroom | `id`, `message` (10–5000), `name` NULL, `contact_email` NULL, `author_id` NULL FK, `source`, `ip_hash`, `status` (`new`, `read`, `spam`), `created_at` |
+
+Feature 002 also adds: `posts.standfirst` NULL and `posts.lead_caption` NULL; `authors.role` NULL
+and `authors.joined_year` NULL; `topics.key_post_id` NULL FK; and a single-row editor setting for
+the Community category.
 
 **SEO fields** (on `posts` and `categories`): `seo_title` (≤ 60 chars) NULL, `seo_description`
 (≤ 160 chars) NULL, `og_image_public_id` NULL, `canonical_url` NULL. When NULL, values are derived
@@ -637,7 +699,8 @@ Follow the design system's content fundamentals: headlines in Title Case; dates 
 
 The privacy policy is static, version-controlled content (MDX or TSX) at `/privacy-policy`. It
 MUST describe every cookie set (`tc_vid`, consent cookie, GA4 cookies), what is stored for
-comments and newsletter subscribers, retention periods, and how to request deletion. Any PR that
+comments, newsletter subscribers, reader accounts (including Google and Apple sign-in) and tips,
+retention periods, and how to delete an account or request deletion. Any PR that
 adds a cookie, a tracker or a new stored personal field MUST update this page in the same PR.
 
 ## 8. Reader Engagement Standards
@@ -713,10 +776,30 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 
 - **Tags** are many granular labels per post (e.g. "Inflation"). **Topics** are a small curated set
   of editorial themes (e.g. "Elections 2027") that can be featured on the homepage.
-- On post pages, tags render as `CategoryTag` pills linking to `/search?tag=<slug>`. Topics link
-  to `/search?topic=<slug>`. Search result pages remain `noindex` (§1.3 excludes archive pages).
+- Tags render as `CategoryTag` pills linking to `/tag/<slug>`; topics link to `/topic/<slug>`.
+  Search result pages, including `/search?tag=` and `/search?topic=`, remain `noindex`.
+- Topic, tag and author pages follow the category page rules: 404 for unknown or empty pages,
+  pagination and canonicals per §9.2, and the route gate's status codes.
 - **Related articles** (post page): up to 4 published posts, ranked by number of shared tags and
   topics, then same category, then recency, excluding the current post.
+
+### 8.8 Reader accounts
+
+- Sign-in, Save and Follow are Server Actions with the same no-JavaScript Post/Redirect/Get
+  fallback as comments. A signed-out reader who uses Save or Follow is sent to `/sign-in` and
+  returned to the same page (same-origin paths only) with the action completed.
+- Requesting a sign-in link MUST return the same message whether or not the email has an
+  account, so the form does not reveal who is registered.
+- The saved list and Following feed show only published posts, newest first, paginated.
+- Account deletion is self-service from `/account`.
+
+### 8.9 Tips
+
+- Tip forms (author, category and topic pages) are open to anonymous readers. They use the
+  comment spam defences (honeypot, signed timestamp, link limit, duplicate check) and a rate
+  limit of 3 per `ip_hash` per hour.
+- Tips are stored in `tips`, read and deleted through operator scripts (§7.1), never displayed
+  publicly, and pruned after 12 months unless a shorter period is configured.
 
 ## 9. SEO and Discoverability Standards
 
@@ -746,8 +829,10 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 - **Article pages:** `NewsArticle` with `headline`, `description`, `image` (≥ 1200 px wide),
   `datePublished`, `dateModified`, `author` (`Person` with `name` and `url`), `publisher`
   (`Organization` with name and logo), `mainEntityOfPage`, `articleSection` and `keywords`.
-- **Article and category pages:** `BreadcrumbList` (Home → Category → Article) that matches the
-  visible breadcrumb.
+- **Article, category, topic, tag and author pages:** `BreadcrumbList` that matches the visible
+  breadcrumb (e.g. Home → Category → Article).
+- **Author pages:** `ProfilePage` with a `Person` main entity. **Topic and tag pages:**
+  `CollectionPage`.
 - **Homepage:** `WebSite` with a `SearchAction` pointing to `/search?q={search_term_string}`, plus
   `Organization`.
 - JSON-LD is generated by typed helpers in `src/lib/seo/` and MUST pass Google's Rich Results
@@ -756,11 +841,13 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 ### 9.4 Sitemap and robots
 
 - `src/app/sitemap.ts` generates `/sitemap.xml` from the database: homepage, privacy policy,
-  every category (and its paginated pages), and every published article with `lastModified` =
-  `updated_at`. Drafts, scheduled, archived and search URLs MUST be excluded.
+  Terms of Use, every category, topic, tag and author with at least one published post (and
+  their paginated pages), and every published article with `lastModified` = `updated_at`.
+  Drafts, scheduled, archived, empty archives, search, sign-in and account URLs MUST be excluded.
 - If published posts exceed 45,000, the sitemap MUST be split with `generateSitemaps`.
 - The sitemap is cached and revalidated with the `posts` tag.
-- `src/app/robots.ts` allows all user agents, disallows `/api/` and `/search`, and references the
+- `src/app/robots.ts` allows all user agents, disallows `/api/`, `/search`, `/sign-in` and
+  `/account`, and references the
   sitemap URL. Non-production environments MUST return `Disallow: /` and send
   `X-Robots-Tag: noindex` on every response.
 
@@ -853,9 +940,13 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 
 ### 11.3 CSRF
 
-- There are no authenticated sessions, so classic CSRF impact is limited. Server Actions rely on
-  Next.js's built-in Origin/Host check. Mutating Route Handlers MUST reject requests whose
-  `Origin` does not match `NEXT_PUBLIC_SITE_URL`.
+- Reader sessions (Principle VI) are the only authenticated sessions. Server Actions rely on
+  Next.js's built-in Origin/Host check. Mutating Route Handlers, including OAuth callbacks
+  other than Apple's form POST, MUST reject requests whose `Origin` does not match
+  `NEXT_PUBLIC_SITE_URL`. OAuth flows MUST use `state` and PKCE (and `nonce` for OpenID Connect).
+- Sign-in, sign-out, account deletion and every account mutation MUST be POST requests. A GET on
+  an emailed sign-in link MUST only show a confirm button, so link scanners cannot use it up.
+- Post-sign-in redirects accept only same-origin relative paths.
 - All cookies set by the app are `SameSite=Lax` or stricter.
 - Endpoints that operators use to trigger revalidation MUST require a bearer secret
   (`REVALIDATE_SECRET`), compared in constant time.
@@ -865,7 +956,8 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 - Implemented once, in `src/server/services/rate-limit.ts`, using the `rate_limits` table
   (fixed window, atomic `INSERT … ON CONFLICT … DO UPDATE`). Expired windows are pruned daily.
 - Keys combine the action and the `ip_hash` (and `visitor_id` where relevant). Limits are
-  defined per action in one config object (see §8). Exceeding a limit returns a friendly
+  defined per action in one config object (see §8). Sign-in link requests are limited to 5 per
+  `ip_hash` and 3 per email per hour. Exceeding a limit returns a friendly
   "Please try again shortly" error and HTTP 429 from Route Handlers.
 - The client IP is read only from the trusted proxy header configured by `TRUSTED_PROXY_HEADER`.
   It is never trusted from arbitrary `X-Forwarded-For` values.
@@ -873,7 +965,8 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 ### 11.5 Secrets and configuration
 
 - Secrets (`DATABASE_URL`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_API_KEY`, `IP_HASH_SECRET`,
-  `REVALIDATE_SECRET`, `FORM_SIGNING_SECRET`) live only in environment variables or the host's
+  `REVALIDATE_SECRET`, `FORM_SIGNING_SECRET`, `AUTH_SECRET`, the Google and Apple client
+  secrets and keys, and the email provider key) live only in environment variables or the host's
   secret store. They MUST NOT be committed, logged, baked into Docker images, or prefixed
   `NEXT_PUBLIC_`.
 - Modules that read secrets import `server-only`. A client bundle containing a secret name is a
@@ -1093,7 +1186,8 @@ Jobs (all required for merge):
 These constraints are absolute. Violating any of them blocks merge. Waivers are not available
 for constraints 1, 6 and 8; they require a constitutional amendment.
 
-1. **No authentication or user registration system** of any kind (§1.3, Principle VI).
+1. **No authentication beyond optional, passwordless reader accounts** (§1.3, Principle VI):
+   no passwords, roles, editor or admin login, or other identity providers.
 2. **No unnecessary enterprise-level complexity:** no microservices, message queues, Redis,
    GraphQL layer, DI containers or generic repository frameworks (Principle X).
 3. **No duplicated business logic:** each rule lives in one service function (Principle II).
@@ -1159,4 +1253,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 1.1.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-02
+**Version**: 2.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-05
