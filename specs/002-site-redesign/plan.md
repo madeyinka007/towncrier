@@ -203,6 +203,8 @@ lighthouserc.json, scripts/ci/check-bundle-size.mjs   ~ new routes
 4. **Release A gate**: all CI jobs pass, SC-001 design review, SC-002 regression, Lighthouse and bundle for the new routes. Can merge to `main` with the flag off.
 5. **Release B**: migration 0007, the auth services and integrations, sign-in pages and handlers, Save and Follow, account pages, privacy policy (accounts and cookies), the SC-009 leakage test. Turn the flag on in staging, set up the Google and Apple apps and the Postmark domain, then production.
 
+**Status (2026-12-05):** Release A and Release B are implemented on `002-site-redesign` (tasks T001–T117 except T114). Local gates passed: lint, typecheck, unit + integration (coverage 90.8% lines), full E2E with accounts off and the accounts/leakage suites with accounts on, the bundle budget, and Lighthouse. The security review of Release B (T116) found no high-confidence vulnerabilities. Open: T114, the design owner's SC-001 sign-off (see design-review.md), and quickstart B12 (Google and Apple on staging).
+
 ## Owner Actions Outside the Code
 
 - Supply the reviewed Terms of Use text before the production launch (R-33's deploy check enforces it).

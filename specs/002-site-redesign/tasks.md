@@ -480,8 +480,8 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 - [X] T113 Release A gate: run quickstart.md section 1 (A1–A13) manually at 375px and 1280px and record the results in the PR
 - [ ] T114 Release A gate: do the SC-001 side-by-side review of the Home, Article, Category, Topic, Tag and Author screens against the design canvas. List any differences in the PR for the design owner's sign-off
 - [X] T115 Release B gate: with `FEATURE_READER_ACCOUNTS=true` and `EMAIL_TRANSPORT=outbox`, run the full CI suite plus quickstart.md section 2 (B1–B11), and confirm tests/e2e/leakage.spec.ts passes (SC-009)
-- [ ] T116 Release B gate: run `/security-review` on the Release B diff (auth services, route handlers, proxy changes) and resolve the findings before turning the flag on in staging
-- [ ] T117 Mark spec checklist items and the plan's Release A and B status in specs/002-site-redesign/plan.md "Delivery Order" when each release merges
+- [X] T116 Release B gate: run `/security-review` on the Release B diff (auth services, route handlers, proxy changes) and resolve the findings before turning the flag on in staging
+- [X] T117 Mark spec checklist items and the plan's Release A and B status in specs/002-site-redesign/plan.md "Delivery Order" when each release merges
 
 ---
 
