@@ -11,7 +11,7 @@ import {
 const BASE = "https://towncrier.example";
 
 describe("staticAndCategoryEntries", () => {
-  it("lists home, privacy and every category page with page 1 bare", () => {
+  it("lists home, privacy, terms and every category page with page 1 bare", () => {
     const locs = staticAndCategoryEntries(BASE, [
       { slug: "politics", publicCount: 25 },
       { slug: "empty", publicCount: 0 },
@@ -19,6 +19,7 @@ describe("staticAndCategoryEntries", () => {
     expect(locs).toEqual([
       `${BASE}/`,
       `${BASE}/privacy-policy`,
+      `${BASE}/terms`,
       `${BASE}/category/politics`,
       `${BASE}/category/politics?page=2`,
       `${BASE}/category/politics?page=3`,

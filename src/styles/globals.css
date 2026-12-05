@@ -291,6 +291,50 @@
   }
 }
 
+/*
+ * "Just in" ticker (feature 002 FR-006, research.md R-30): a CSS-only marquee over a duplicated
+ * list. It pauses on hover and keyboard focus; under reduced motion it stops and the window
+ * scrolls horizontally instead.
+ */
+@keyframes ticker-run {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@layer components {
+  .ticker-window {
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 var(--space-24),
+      #000 calc(100% - var(--space-40)),
+      transparent 100%
+    );
+  }
+  .ticker-track {
+    animation: ticker-run 45s linear infinite;
+  }
+  .ticker-window:hover .ticker-track,
+  .ticker-window:focus-within .ticker-track {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-window {
+      overflow-x: auto;
+      mask-image: none;
+    }
+    .ticker-track {
+      animation: none !important;
+    }
+    .ticker-copy {
+      display: none;
+    }
+  }
+}
+
 /* All non-essential motion off under reduced motion (constitution §5.6). */
 @media (prefers-reduced-motion: reduce) {
   *,

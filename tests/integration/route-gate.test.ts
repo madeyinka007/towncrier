@@ -141,9 +141,9 @@ describe("topic, tag and author gates (feature 002, research.md R-29)", () => {
     expect(await gateAuthor("jane-doe", "x")).toEqual({ kind: "not-found" });
   });
 
-  it("gates homepage Latest news pages beyond the top grid", async () => {
+  it("gates homepage Latest news pages beyond the pinned stories", async () => {
     const f = await seedFixtures();
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 18; i++) {
       await createPost({
         title: `Home Story ${i}`,
         categoryId: f.politics.id,
@@ -151,7 +151,7 @@ describe("topic, tag and author gates (feature 002, research.md R-29)", () => {
       });
     }
     resetRouteGate();
-    // 15 public posts − 8 in the top grid = 7 listed at 6 per page → 2 pages.
+    // 19 public posts − 12 pinned (top grid + What's new) = 7 listed at 6 per page → 2 pages.
     expect(await gateHome(null)).toEqual({ kind: "pass" });
     expect(await gateHome("2")).toEqual({ kind: "pass" });
     expect(await gateHome("3")).toEqual({ kind: "not-found" });

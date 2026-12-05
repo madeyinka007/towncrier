@@ -111,7 +111,7 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 7
 
-- [ ] T026 [P] [US7] Extend tests/e2e/layout.spec.ts:
+- [X] T026 [P] [US7] Extend tests/e2e/layout.spec.ts:
   - Subscribe reaches the newsletter signup (US7 scenario 1)
   - the current menu item is shown on home and category pages (scenario 2)
   - only configured social profiles render (scenario 3)
@@ -120,18 +120,18 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 7
 
-- [ ] T027 [P] [US7] Rebuild src/components/layout/Header.tsx to the design: social icons from `SITE.social`, centred `Logo`, a Subscribe button linking to the newsletter signup, and an empty account slot that renders nothing while `readerAccountsEnabled()` is false (filled in T097)
-- [ ] T028 [P] [US7] Rebuild the menu bar in src/components/layout/Header.tsx, src/components/layout/MobileNav.tsx and src/components/layout/MobileNavDrawer.tsx: Home plus the navigation categories from `listNavCategories()` with `aria-current`, the search form, and the existing accessible drawer on phones (FR-002)
-- [ ] T029 [P] [US7] Rebuild src/components/layout/Footer.tsx (FR-003):
+- [X] T027 [P] [US7] Rebuild src/components/layout/Header.tsx to the design: social icons from `SITE.social`, centred `Logo`, a Subscribe button linking to the newsletter signup, and an empty account slot that renders nothing while `readerAccountsEnabled()` is false (filled in T097)
+- [X] T028 [P] [US7] Rebuild the menu bar in src/components/layout/Header.tsx, src/components/layout/MobileNav.tsx and src/components/layout/MobileNavDrawer.tsx: Home plus the navigation categories from `listNavCategories()` with `aria-current`, the search form, and the existing accessible drawer on phones (FR-002)
+- [X] T029 [P] [US7] Rebuild src/components/layout/Footer.tsx (FR-003):
   - about text with social icons
   - the three most recent stories, via `listLatestPosts(3)`
   - the `NewsletterForm` with source `footer`
   - a bottom band with the copyright and the Privacy, Terms (`SITE.termsPath`) and Cookies (`/privacy-policy#cookies`) links, keeping `CookieSettingsButton`
-- [ ] T030 [P] [US7] Create the Terms of Use page:
+- [X] T030 [P] [US7] Create the Terms of Use page:
   - src/app/terms/page.tsx and src/app/terms/content.mdx, with metadata via `buildPageMetadata`
   - a visible "Draft — placeholder terms" notice driven by `SITE.termsDraft`
   - placeholder sections for accounts, tips, acceptable use, and changes and contact (research R-33)
-- [ ] T031 [US7] Add an `id="cookies"` anchor to the cookie section in src/app/privacy-policy/content.mdx, and add `/terms` to the static entries in src/lib/seo/sitemap.ts (`staticAndCategoryEntries`) with a unit test update in src/lib/seo/sitemap.test.ts. Also add `Disallow: /sign-in`, `/account` and `/auth/` to src/app/robots.ts now (constitution §9.4 v2.0.1), so Release A already complies
+- [X] T031 [US7] Add an `id="cookies"` anchor to the cookie section in src/app/privacy-policy/content.mdx, and add `/terms` to the static entries in src/lib/seo/sitemap.ts (`staticAndCategoryEntries`) with a unit test update in src/lib/seo/sitemap.test.ts. Also add `Disallow: /sign-in`, `/account` and `/auth/` to src/app/robots.ts now (constitution §9.4 v2.0.1), so Release A already complies
 
 **Checkpoint**: Every existing page wears the new frame; feature 001 E2E suites still pass (SC-002).
 
@@ -145,8 +145,8 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 1
 
-- [ ] T032 [P] [US1] Unit-test the research R-31 block assembly and de-duplication rules in src/server/services/homepage.test.ts: no story appears twice, the Most read offset is 5–9 with a fallback to 1–5, and blocks without content are empty
-- [ ] T033 [P] [US1] Rewrite tests/e2e/home.spec.ts for US1 scenarios 1–6:
+- [X] T032 [P] [US1] Unit-test the research R-31 block assembly and de-duplication rules in src/server/services/homepage.test.ts: no story appears twice, the Most read offset is 5–9 with a fallback to 1–5, and blocks without content are empty
+- [X] T033 [P] [US1] Rewrite tests/e2e/home.spec.ts for US1 scenarios 1–6:
   - block order
   - ticker links, and reduced motion (static list)
   - Highlights prev/next with mouse, keyboard and no-JS anchors
@@ -156,18 +156,18 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 1
 
-- [ ] T034 [P] [US1] Add the homepage queries to src/server/queries/posts.ts and src/server/queries/taxonomy.ts as cached wrappers (`"use cache"`, `editorial` profile, tags `posts`, `topics`, `tags`):
+- [X] T034 [P] [US1] Add the homepage queries to src/server/queries/posts.ts and src/server/queries/taxonomy.ts as cached wrappers (`"use cache"`, `editorial` profile, tags `posts`, `topics`, `tags`):
   - newest headlines (8)
   - featured posts (up to 9)
   - newest-by-category for Community
   - top tags by published post count (20)
   - featured topics with post counts
-- [ ] T035 [US1] Create src/server/services/homepage.ts. Its `getHomepage(page)` assembles the blocks per research R-31 (lead, list, side cards, Trending, What's new, Community via `getSiteSettings()`, Highlights, Latest news page, Most read, Tags cloud, Hot topics) and de-duplicates them in order
-- [ ] T036 [P] [US1] Create src/components/home/Ticker.tsx (research R-30): a CSS-only marquee with a duplicated `aria-hidden` and `inert` copy, paused on `:hover` and `:focus-within`, static and scrollable under `prefers-reduced-motion`, with every headline a link (FR-006). Add the keyframes to src/styles/globals.css
-- [ ] T037 [P] [US1] Create src/components/home/TopGrid.tsx with the left story list, the centre lead (`HeroTile`, the only `priority` image on the page) and the two right cards
-- [ ] T038 [P] [US1] Create src/components/home/HighlightSlider.tsx (the §5.5 `HighlightSlider`): a dark section with a CSS scroll-snap track, `id="highlight-n"` slides and anchor Previous/Next links (no-JS, FR-008). Create src/components/home/HighlightSliderControls.tsx: a lazy `"use client"` island that upgrades the links to buttons with `aria-live` announcements and keyboard and swipe support
-- [ ] T039 [P] [US1] Create src/components/home/CommunityList.tsx, src/components/home/TagCloud.tsx (each tag links to `/tag/[slug]`) and src/components/home/HotTopics.tsx (description and post count, linking to `/topic/[slug]`) per FR-007 and FR-010
-- [ ] T040 [US1] Rewrite src/app/page.tsx:
+- [X] T035 [US1] Create src/server/services/homepage.ts. Its `getHomepage(page)` assembles the blocks per research R-31 (lead, list, side cards, Trending, What's new, Community via `getSiteSettings()`, Highlights, Latest news page, Most read, Tags cloud, Hot topics) and de-duplicates them in order
+- [X] T036 [P] [US1] Create src/components/home/Ticker.tsx (research R-30): a CSS-only marquee with a duplicated `aria-hidden` and `inert` copy, paused on `:hover` and `:focus-within`, static and scrollable under `prefers-reduced-motion`, with every headline a link (FR-006). Add the keyframes to src/styles/globals.css
+- [X] T037 [P] [US1] Create src/components/home/TopGrid.tsx with the left story list, the centre lead (`HeroTile`, the only `priority` image on the page) and the two right cards
+- [X] T038 [P] [US1] Create src/components/home/HighlightSlider.tsx (the §5.5 `HighlightSlider`): a dark section with a CSS scroll-snap track, `id="highlight-n"` slides and anchor Previous/Next links (no-JS, FR-008). Create src/components/home/HighlightSliderControls.tsx: a lazy `"use client"` island that upgrades the links to buttons with `aria-live` announcements and keyboard and swipe support
+- [X] T039 [P] [US1] Create src/components/home/CommunityList.tsx, src/components/home/TagCloud.tsx (each tag links to `/tag/[slug]`) and src/components/home/HotTopics.tsx (description and post count, linking to `/topic/[slug]`) per FR-007 and FR-010
+- [X] T040 [US1] Rewrite src/app/page.tsx:
   - render the blocks from `getHomepage(page)` in the FR-005 order, hiding empty blocks
   - Latest news with `Pagination` (`/?page=N`) and the Most read and Tags sidebar
   - What's new with the Community and `NewsletterForm` (source `home`) sidebar

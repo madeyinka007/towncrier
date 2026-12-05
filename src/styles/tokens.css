@@ -168,6 +168,7 @@
   --spacing-avatar-sm: var(--size-avatar-sm);
   --spacing-avatar-lg: var(--size-avatar-lg);
   --spacing-rule-grown: var(--size-rule-grown);
+  --spacing-slider-nav: var(--size-slider-nav);
   --spacing-textarea: var(--size-textarea);
   --spacing-touch: var(--size-touch);
   --spacing-progress: var(--size-progress);

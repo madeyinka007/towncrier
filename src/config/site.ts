@@ -4,6 +4,9 @@ import { publicEnv } from "./public-env";
 export const SITE = {
   name: "Towncrier",
   tagline: "News, Policy and Leadership",
+  /** Footer "about" paragraph (feature 002 design). */
+  about:
+    "Towncrier is an independent newsroom covering politics, business, public policy, leadership and branding. Clear reporting for readers who want the full story.",
   description:
     "Towncrier reports on politics, business, public policy, leadership and branding — clear, independent journalism for readers who want the full story.",
   url: publicEnv.NEXT_PUBLIC_SITE_URL,
@@ -21,7 +24,13 @@ export const SITE = {
    * Official social profiles. Left empty until the real accounts are confirmed; the footer and
    * Organization JSON-LD render only the entries that are set.
    */
-  social: {} as { x?: string; facebook?: string; linkedin?: string },
+  social: {} as {
+    x?: string;
+    facebook?: string;
+    linkedin?: string;
+    instagram?: string;
+    youtube?: string;
+  },
   /** Address for privacy and deletion requests. Placeholder (reserved .example domain) — replace before launch. */
   privacyContactEmail: "privacy@towncrier.example",
   /** Terms of Use path and draft flag (research.md R-33). The production deploy refuses to run

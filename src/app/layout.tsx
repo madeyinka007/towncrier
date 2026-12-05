@@ -17,6 +17,9 @@ import { publicEnv } from "@/config/public-env";
 import { CONSENT_COOKIE, type ConsentChoice } from "@/config/analytics-events";
 import { consentDefaultsScript } from "@/lib/analytics";
 import { listNavCategories } from "@/server/queries/categories";
+import { listLatestPosts } from "@/server/queries/posts";
+import { NewsletterForm } from "@/components/engagement/NewsletterForm";
+import { subscribeNewsletterAction } from "@/server/actions/newsletter-actions";
 import "@/styles/globals.css";
 
 /**
@@ -62,12 +65,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Every page's LCP image comes from Cloudinary: open the connection early (constitution §10.3).
   preconnect("https://res.cloudinary.com");
   await connection();
-  const [categories, requestHeaders, cookieStore] = await Promise.all([
+  const [categories, recent, requestHeaders, cookieStore] = await Promise.all([
     listNavCategories(),
+    listLatestPosts(3),
     headers(),
     cookies(),
   ]);
   const nonce = requestHeaders.get("x-nonce") ?? undefined;
+  const pathname = requestHeaders.get("x-pathname") ?? "/";
   const stored = cookieStore.get(CONSENT_COOKIE)?.value;
   const consent: ConsentChoice | null = stored === "granted" || stored === "denied" ? stored : null;
   return (
@@ -80,11 +85,25 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </Script>
         ) : null}
         <SkipLink />
-        <Header categories={categories} />
+        <Header categories={categories} pathname={pathname} />
         <main id="main" tabIndex={-1} className="outline-none">
           {children}
         </main>
-        <Footer categories={categories} cookieSettings={GA_ID ? <CookieSettingsButton /> : null} />
+        <Footer
+          recent={recent}
+          cookieSettings={GA_ID ? <CookieSettingsButton /> : null}
+          newsletter={
+            <NewsletterForm
+              source={pathname}
+              action={subscribeNewsletterAction}
+              layout="stack"
+              instance="footer"
+              anchorId="subscribe"
+              heading="Join our newsletter"
+              description="Get Towncrier's top stories in your inbox every weekday."
+            />
+          }
+        />
         {GA_ID ? (
           <>
             <LazyConsentBanner initialChoice={consent} />

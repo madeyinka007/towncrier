@@ -10,7 +10,7 @@ import {
   listTopicPublicCounts,
   type ArticleState,
 } from "@/server/queries/route-gate";
-import { HOME_TOP_GRID_SIZE, PAGE_SIZES } from "./page-sizes";
+import { HOME_PINNED_COUNT, PAGE_SIZES } from "./page-sizes";
 
 /**
  * Decides HTTP status for article and category URLs BEFORE rendering (research.md R-17).
@@ -150,7 +150,7 @@ export const gateTag = (slug: string, rawPage: string | null) =>
 export const gateAuthor = (slug: string, rawPage: string | null) =>
   gateListing("authors", "/author", PAGE_SIZES.author, slug, rawPage);
 
-/** Homepage "Latest news" pages (`/?page=N`), which exclude the top grid (research.md R-31). */
+/** Homepage "Latest news" pages (`/?page=N`), which exclude the pinned stories (research.md R-31). */
 export async function gateHome(rawPage: string | null, now = Date.now()): Promise<GateDecision> {
   const page = checkRawPage(rawPage, "/");
   if (typeof page !== "number") return page;
@@ -159,7 +159,7 @@ export async function gateHome(rawPage: string | null, now = Date.now()): Promis
   if (!snap) return { kind: "pass" };
   let publicCount = 0;
   for (const article of snap.articles.values()) if (isPublic(article, now)) publicCount += 1;
-  const listed = Math.max(0, publicCount - HOME_TOP_GRID_SIZE);
+  const listed = Math.max(0, publicCount - HOME_PINNED_COUNT);
   const lastPage = Math.max(1, Math.ceil(listed / PAGE_SIZES.home));
   return page > lastPage ? { kind: "not-found" } : { kind: "pass" };
 }

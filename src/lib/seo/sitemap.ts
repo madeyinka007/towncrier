@@ -25,7 +25,11 @@ export function staticAndCategoryEntries(
   base: string,
   categories: CategoryCount[],
 ): SitemapEntry[] {
-  const entries: SitemapEntry[] = [{ loc: `${base}/` }, { loc: `${base}/privacy-policy` }];
+  const entries: SitemapEntry[] = [
+    { loc: `${base}/` },
+    { loc: `${base}/privacy-policy` },
+    { loc: `${base}/terms` },
+  ];
   for (const c of categories) {
     entries.push({ loc: `${base}/category/${c.slug}` });
     const pages = Math.max(1, Math.ceil(c.publicCount / CATEGORY_PAGE_SIZE));

@@ -11,7 +11,11 @@ export const PAGE_SIZES = {
   home: 6,
 } as const;
 
-/** Stories in the homepage top grid (lead + 5-item list + 2 side cards), excluded from Latest news. */
+/** Homepage top grid: lead story, a 5-item list and 2 side cards (research.md R-31). */
 export const HOME_TOP_GRID_SIZE = 8;
+/** "What's new" cards, the next-newest stories after the top grid. */
+export const HOME_WHATS_NEW_SIZE = 4;
+/** Stories pinned above "Latest news" (top grid + What's new); Latest news lists the rest. */
+export const HOME_PINNED_COUNT = HOME_TOP_GRID_SIZE + HOME_WHATS_NEW_SIZE;
 
 export type ListingKind = keyof typeof PAGE_SIZES;

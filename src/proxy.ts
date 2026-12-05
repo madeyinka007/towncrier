@@ -150,6 +150,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
     csp = buildCsp(nonce);
     requestHeaders.set("x-nonce", nonce);
+    // Lets the server-rendered header mark the current section without client JS (FR-002).
+    requestHeaders.set("x-pathname", request.nextUrl.pathname);
     requestHeaders.set("Content-Security-Policy", csp);
   }
 
