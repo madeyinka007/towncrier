@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db, type Executor } from "@/server/db/client";
 import {
   authors,
@@ -215,6 +215,24 @@ export async function upsertTopic(values: {
     .onConflictDoUpdate({ target: topics.slug, set })
     .returning({ id: topics.id, slug: topics.slug });
   return row;
+}
+
+/**
+ * A published post in the topic that may become its key story (data-model.md
+ * § topics.key_post_id), or null.
+ */
+export async function findKeyStoryCandidate(postSlug: string, topicId: string) {
+  const [row] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .innerJoin(postTopics, and(eq(postTopics.postId, posts.id), eq(postTopics.topicId, topicId)))
+    .where(and(eq(posts.slug, postSlug), eq(posts.status, "published")))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function setTopicKeyPost(topicId: string, postId: string | null): Promise<void> {
+  await db.update(topics).set({ keyPostId: postId }).where(eq(topics.id, topicId));
 }
 
 export async function upsertAuthor(values: {

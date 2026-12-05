@@ -37,7 +37,10 @@ export function ArchiveHeader({
     <header
       className={cn(
         "border-b",
-        tone === "soft" ? "border-border-nav bg-surface-soft" : "border-border-light",
+        // On the soft band the meta grey falls below 4.5:1, so every meta-grey child uses body text.
+        tone === "soft"
+          ? "border-border-nav bg-surface-soft [&_.text-meta]:text-body"
+          : "border-border-light",
       )}
     >
       <Container className="py-30 lg:py-40">

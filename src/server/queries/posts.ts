@@ -530,3 +530,36 @@ export async function listNewestInCategory(categoryId: string, limit: number) {
   cacheTag("posts", `category:${categoryId}`);
   return findPublicPostsPage({ where: inCategory(categoryId), page: 1, pageSize: limit });
 }
+
+/**
+ * "Key stories" for a topic page (FR-016, data-model.md § topics.key_post_id): the editor-chosen
+ * key story when it is public and still in the topic, otherwise the newest; then the next newest
+ * stories in the topic to fill `count`.
+ */
+export async function findTopicKeyStories(
+  topicId: string,
+  keyPostId: string | null,
+  count: number,
+): Promise<PostSummary[]> {
+  const newest = await findPublicPostsPage({
+    where: inTopic(topicId),
+    page: 1,
+    pageSize: count + 1,
+  });
+  if (keyPostId) {
+    const [key] = await publicSummaryQuery(and(eq(posts.id, keyPostId), inTopic(topicId))).limit(1);
+    if (key) return [key, ...newest.filter((p) => p.id !== key.id)].slice(0, count);
+  }
+  return newest.slice(0, count);
+}
+
+export async function listTopicKeyStories(
+  topicId: string,
+  keyPostId: string | null,
+  count: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `topic:${topicId}`);
+  return findTopicKeyStories(topicId, keyPostId, count);
+}

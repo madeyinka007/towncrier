@@ -265,12 +265,12 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 4
 
-- [ ] T060 [P] [US4] Add integration tests for the topic queries to tests/integration/listings.test.ts:
+- [X] T060 [P] [US4] Add integration tests for the topic queries to tests/integration/listings.test.ts:
   - accurate published count and last-updated date
   - key story fallback when `topics.key_post_id` (data-model.md) points to an unpublished post or one outside the topic
   - tags used in the topic
   - sort orders
-- [ ] T061 [P] [US4] Add tests/e2e/topic.spec.ts:
+- [X] T061 [P] [US4] Add tests/e2e/topic.spec.ts:
   - scenario 1 (description, count, update date, stories)
   - scenario 3 (unknown or empty → 404)
   - sort, paging and canonical
@@ -281,20 +281,20 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 4
 
-- [ ] T062 [P] [US4] Create the topic queries in src/server/queries/taxonomy.ts, each with a cached wrapper tagged `topic:<id>` and `posts`:
+- [X] T062 [P] [US4] Create the topic queries in src/server/queries/taxonomy.ts, each with a cached wrapper tagged `topic:<id>` and `posts`:
   - `findTopicBySlug` (with derived count and last-updated)
   - `findTopicKeyStory(topicId)`, honouring `topics.key_post_id` (data-model.md) with fallback to the newest
   - `findTopicPosts(topicId, sort, page)`
   - `findTagsInTopic(topicId)`
   - `findOtherHotTopics(excludeId)`
-- [ ] T063 [US4] Create src/app/topic/[slug]/page.tsx (FR-016):
+- [X] T063 [US4] Create src/app/topic/[slug]/page.tsx (FR-016):
   - `ArchiveHeader` (name, description, post count, last updated)
   - the key story
   - the story list with `SortControl` and `Pagination`
   - sidebar: other hot topics, tags in the topic, `TipPanel` ("Share your story")
   - an empty Follow slot while the flag is off (filled in T098)
   - breadcrumb Home → Topics → {Topic}, `collectionPageJsonLd`, metadata via `listingCanonical` and `listingRobots`
-- [ ] T064 [P] [US4] Add `--key-story <post-slug|none>` for `topics.key_post_id` (data-model.md) to scripts/topic-upsert.ts and `upsertTopic` in src/server/queries/editorial.ts. The post must be published and in the topic. Revalidate `topic:<id>` and `topics`
+- [X] T064 [P] [US4] Add `--key-story <post-slug|none>` for `topics.key_post_id` (data-model.md) to scripts/topic-upsert.ts and `upsertTopic` in src/server/queries/editorial.ts. The post must be published and in the topic. Revalidate `topic:<id>` and `topics`
 - [ ] T065 [US4] Add topic entries (non-empty topics and their paginated pages, `lastModified` = newest post `updated_at`) to src/lib/seo/sitemap.ts, src/app/sitemap.xml/route.ts and src/app/sitemaps/[id]/route.ts, with unit cases in src/lib/seo/sitemap.test.ts
 
 **Checkpoint**: Topic pages are live, indexable and in the sitemap.
@@ -309,8 +309,8 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 5
 
-- [ ] T066 [P] [US5] Add integration tests to tests/integration/listings.test.ts: related tags (co-occurrence ranking, top 8, excluding self, ties by name), the tag count and latest date, and the hot topics containing the tag
-- [ ] T067 [P] [US5] Add tests/e2e/tag.spec.ts:
+- [X] T066 [P] [US5] Add integration tests to tests/integration/listings.test.ts: related tags (co-occurrence ranking, top 8, excluding self, ties by name), the tag count and latest date, and the hot topics containing the tag
+- [X] T067 [P] [US5] Add tests/e2e/tag.spec.ts:
   - scenario 1, Load more with JS (cards appended, focus moved) and without JS (link to `?page=2`)
   - scenario 2, related tags
   - scenario 3, 404s
@@ -319,11 +319,11 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Implementation for User Story 5
 
-- [ ] T068 [P] [US5] Create the tag queries in src/server/queries/taxonomy.ts, each with a cached wrapper tagged `tag:<id>` and `posts`: `findTagBySlug` (with count and latest date), `findTagPosts(tagId, sort, page)` (9 per page), `findRelatedTags(tagId)` and `findTopicsForTag(tagId)`
-- [ ] T069 [US5] Create src/server/actions/listing-actions.ts with `loadMoreTagPosts(slug, sort, page)`, which returns rendered `PostCard` grid elements and `nextPage`. It validates input, applies the `load_more` rate limit and returns `NOT_FOUND` for unknown or empty tags (contracts/server-actions.md)
-- [ ] T070 [P] [US5] Create src/components/archive/LoadMoreTagPosts.tsx: a lazy `"use client"` island that renders a real `<a href="?page=N+1">`. With JS, it calls `loadMoreTagPosts`, appends the cards, moves focus to the first new card and hides itself when `nextPage` is null (research R-30)
-- [ ] T071 [P] [US5] Create src/components/archive/RelatedTags.tsx (pills linking to `/tag/[slug]`)
-- [ ] T072 [US5] Create src/app/tag/[slug]/page.tsx (FR-018):
+- [X] T068 [P] [US5] Create the tag queries in src/server/queries/taxonomy.ts, each with a cached wrapper tagged `tag:<id>` and `posts`: `findTagBySlug` (with count and latest date), `findTagPosts(tagId, sort, page)` (9 per page), `findRelatedTags(tagId)` and `findTopicsForTag(tagId)`
+- [X] T069 [US5] Create src/server/actions/listing-actions.ts with `loadMoreTagPosts(slug, sort, page)`, which returns rendered `PostCard` grid elements and `nextPage`. It validates input, applies the `load_more` rate limit and returns `NOT_FOUND` for unknown or empty tags (contracts/server-actions.md)
+- [X] T070 [P] [US5] Create src/components/archive/LoadMoreTagPosts.tsx: a lazy `"use client"` island that renders a real `<a href="?page=N+1">`. With JS, it calls `loadMoreTagPosts`, appends the cards, moves focus to the first new card and hides itself when `nextPage` is null (research R-30)
+- [X] T071 [P] [US5] Create src/components/archive/RelatedTags.tsx (pills linking to `/tag/[slug]`)
+- [X] T072 [US5] Create src/app/tag/[slug]/page.tsx (FR-018):
   - `ArchiveHeader` (name, count, latest date)
   - `SidebarLayout` (constitution §5.4): main column with `SortControl`, the three-column `PostCard` grid and `LoadMoreTagPosts`; sidebar with `RelatedTags` and the hot topics containing the tag
   - breadcrumb Home → Tags → {Tag}, `collectionPageJsonLd`, listing metadata
