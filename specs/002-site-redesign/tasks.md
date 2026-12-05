@@ -222,36 +222,36 @@ US8 is P2 but comes after US6 (P3) on purpose. It is the flag-gated Release B, a
 
 ### Tests for User Story 3
 
-- [ ] T048 [P] [US3] Add integration tests for the tips service in tests/integration/tips.test.ts:
+- [X] T048 [P] [US3] Add integration tests for the tips service in tests/integration/tips.test.ts:
   - a valid tip is stored with `tips.source`, `tips.ip_hash` and `tips.message_hash` set (data-model.md)
   - a filled honeypot or more than 2 links is stored with `tips.status = spam`
   - a 24 h duplicate is not stored
   - the 4th tip in an hour gets `RATE_LIMITED`
   - retention pruning deletes tips older than `TIP_RETENTION_DAYS`
-- [ ] T049 [P] [US3] Add tests/e2e/tips.spec.ts: the category "Got a tip?" form submits with JS (confirmation) and without JS (`?tip=sent#tip`); a too-fast submit shows the validation message; axe on the panel
-- [ ] T050 [P] [US3] Extend tests/e2e/category.spec.ts:
+- [X] T049 [P] [US3] Add tests/e2e/tips.spec.ts: the category "Got a tip?" form submits with JS (confirmation) and without JS (`?tip=sent#tip`); a too-fast submit shows the validation message; axe on the panel
+- [X] T050 [P] [US3] Extend tests/e2e/category.spec.ts:
   - sort by Most read is kept in the address and in the pagination links, with a canonical to newest (scenario 1)
   - the sidebar search returns results from that category only (scenario 2)
   - top tiles and comment counts render
 
 ### Implementation for User Story 3
 
-- [ ] T051 [P] [US3] Create src/server/queries/tips.ts: `insertTip`, `findRecentDuplicateTip(ipHash, messageHash, since)`, `listTips(filters)`, `setTipStatus(ids, status)`, `deleteTips(ids)` and `deleteTipsBefore(date)` for `tips.*` (data-model.md)
-- [ ] T052 [US3] Create src/server/services/tips.ts with `submitTip(input, ipHash)`:
+- [X] T051 [P] [US3] Create src/server/queries/tips.ts: `insertTip`, `findRecentDuplicateTip(ipHash, messageHash, since)`, `listTips(filters)`, `setTipStatus(ids, status)`, `deleteTips(ids)` and `deleteTipsBefore(date)` for `tips.*` (data-model.md)
+- [X] T052 [US3] Create src/server/services/tips.ts with `submitTip(input, ipHash)`:
   - validate with Zod: `tips.message`, `tips.name`, `tips.contact_email` and `tips.author_id` per data-model.md; `tips.source` narrowed to a same-origin path
   - run the `spam.ts` checks and the `tip` rate limit
   - apply spam outcomes per contracts/server-actions.md
-- [ ] T053 [US3] Create src/server/actions/tip-actions.ts with `submitTip(formData)`, following the feature 001 action pipeline, including the no-JS redirect to `<source>?tip=sent|error#tip` (contracts/server-actions.md)
-- [ ] T054 [P] [US3] Create src/components/engagement/TipPanel.tsx: a Server Component form with the "Got a tip?", "Share your story" and "Send a tip" variants (the author variant carries a hidden `authorId`), honeypot, signed timestamp, message, optional name and contact email, a notice from `?tip=`, and `id="tip"`
-- [ ] T055 [US3] Add `searchPosts` `category` filtering to src/server/queries/search.ts and src/app/search/page.tsx (`/search?q=…&category=slug`, still `noindex`). Add an integration case to tests/integration/search.test.ts
-- [ ] T056 [US3] Rebuild src/app/category/[slug]/page.tsx to FR-014 and FR-015:
+- [X] T053 [US3] Create src/server/actions/tip-actions.ts with `submitTip(formData)`, following the feature 001 action pipeline, including the no-JS redirect to `<source>?tip=sent|error#tip` (contracts/server-actions.md)
+- [X] T054 [P] [US3] Create src/components/engagement/TipPanel.tsx: a Server Component form with the "Got a tip?", "Share your story" and "Send a tip" variants (the author variant carries a hidden `authorId`), honeypot, signed timestamp, message, optional name and contact email, a notice from `?tip=`, and `id="tip"`
+- [X] T055 [US3] Add `searchPosts` `category` filtering to src/server/queries/search.ts and src/app/search/page.tsx (`/search?q=…&category=slug`, still `noindex`). Add an integration case to tests/integration/search.test.ts
+- [X] T056 [US3] Rebuild src/app/category/[slug]/page.tsx to FR-014 and FR-015:
   - name and description; top stories as image tiles
   - "Latest in {Category}" via `findPublicPostsPage` with `SortControl`, comment counts and `Pagination` that keeps `sort`
   - sidebar with the category-limited search form, Most read in the category (the 7-day ranking via a category filter on `findTrendingPosts`), and `TipPanel`
   - canonical and robots from `listingCanonical` and `listingRobots`
-- [ ] T057 [US3] Add the tip section (fields stored, 12-month retention, how to request deletion; `id="tips"`) to src/app/privacy-policy/content.mdx (constitution §7.5, FR-022)
-- [ ] T058 [P] [US3] Create the operator scripts scripts/tips-list.ts, scripts/tips-mark.ts and scripts/tips-delete.ts, with `tips:list`, `tips:mark` and `tips:delete` entries in package.json (contracts/operator-cli.md)
-- [ ] T059 [US3] Extend scripts/prune.ts and src/server/queries/maintenance.ts to delete tips older than `TIP_RETENTION_DAYS`. Add a case to tests/integration/maintenance.test.ts
+- [X] T057 [US3] Add the tip section (fields stored, 12-month retention, how to request deletion; `id="tips"`) to src/app/privacy-policy/content.mdx (constitution §7.5, FR-022)
+- [X] T058 [P] [US3] Create the operator scripts scripts/tips-list.ts, scripts/tips-mark.ts and scripts/tips-delete.ts, with `tips:list`, `tips:mark` and `tips:delete` entries in package.json (contracts/operator-cli.md)
+- [X] T059 [US3] Extend scripts/prune.ts and src/server/queries/maintenance.ts to delete tips older than `TIP_RETENTION_DAYS`. Add a case to tests/integration/maintenance.test.ts
 
 **Checkpoint**: Category pages match the design; tips work end to end (store, list, prune).
 

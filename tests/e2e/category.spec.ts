@@ -7,7 +7,7 @@ test.describe("US2 — category pages", () => {
   test("lists 12 newest posts with real pagination links", async ({ page }) => {
     await page.goto(cat);
     await expect(page.locator("h1")).toHaveText("Politics");
-    const cards = page.locator("main article h2 a");
+    const cards = page.locator('section[aria-labelledby="category-latest"] article h3 a');
     await expect(cards).toHaveCount(12);
     const pager = page.getByRole("navigation", { name: "Politics pages" });
     await expect(pager.getByRole("link", { name: "Page 1" })).toHaveAttribute(
@@ -22,7 +22,9 @@ test.describe("US2 — category pages", () => {
 
   test("page 2 holds the remainder, has a unique title and self-canonical", async ({ page }) => {
     await page.goto(`${cat}?page=2`);
-    const count = await page.locator("main article h2 a").count();
+    const count = await page
+      .locator('section[aria-labelledby="category-latest"] article h3 a')
+      .count();
     expect(count).toBeGreaterThan(0);
     expect(count).toBeLessThanOrEqual(12);
     await expect(page).toHaveTitle("Politics — Page 2 | Towncrier");
@@ -53,5 +55,51 @@ test.describe("US2 — category pages", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
+  });
+});
+
+test.describe("US3 — the redesigned category page (feature 002)", () => {
+  const path = `/category/${SEED.bigCategory}`;
+
+  test("shows top story tiles and comment counts on each story", async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("region", { name: /Top .* stories/ }).locator("a")).toHaveCount(3);
+    await expect(
+      page.locator('section[aria-labelledby="category-latest"] article').first(),
+    ).toContainText(/\d+ comments?/);
+  });
+
+  test("sorting by Most read keeps the order in links and canonicalises to newest (scenario 1)", async ({
+    page,
+  }) => {
+    await page.goto(path);
+    await page
+      .getByRole("navigation", { name: "Sort" })
+      .getByRole("link", { name: "Most read" })
+      .click();
+    await expect(page).toHaveURL(/\?sort=most-read$/);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      new RegExp(`${path}$`),
+    );
+    const next = page
+      .getByRole("navigation", { name: /pages$/ })
+      .getByRole("link", { name: "Page 2" });
+    await expect(next).toHaveAttribute("href", `${path}?sort=most-read&page=2`);
+  });
+
+  test("the sidebar search returns results from this category only (scenario 2)", async ({
+    page,
+  }) => {
+    await page.goto(path);
+    await page.getByLabel("Search Politics").fill("election");
+    await page.getByLabel("Search Politics").press("Enter");
+    await expect(page).toHaveURL(/\/search\?category=politics&q=election/);
+    const cards = page.getByRole("region", { name: "Search results" }).locator("article");
+    await expect(cards.first()).toBeVisible();
+    for (const label of await cards.locator('a[href^="/category/"]').allTextContents()) {
+      expect(label.trim()).toBe("Politics");
+    }
   });
 });

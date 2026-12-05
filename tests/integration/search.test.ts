@@ -142,4 +142,21 @@ describe("runSearch service", () => {
     const out = await runSearch({ tag: "interest-rates" }, "ip-z");
     expect(out.kind === "results" && out.heading).toBe("Articles tagged Interest Rates");
   });
+
+  it("limits results to one category for the category page search (feature 002)", async () => {
+    const f = await seedFixtures();
+    const inPolitics = await createPost({
+      title: "Harbour Ferry Vote in Parliament",
+      categoryId: f.politics.id,
+      authorId: f.author.id,
+    });
+    await createPost({
+      title: "Harbour Ferry Shares Rise",
+      categoryId: f.business.id,
+      authorId: f.author.id,
+    });
+    const scoped = await searchPosts({ q: "harbour ferry", categorySlug: "politics", page: 1 });
+    expect(scoped.results.map((r) => r.id)).toEqual([inPolitics.id]);
+    expect((await searchPosts({ q: "harbour ferry", page: 1 })).total).toBe(2);
+  });
 });

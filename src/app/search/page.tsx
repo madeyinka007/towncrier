@@ -33,6 +33,7 @@ function hrefFor(params: SearchParams) {
     if (params.q) qs.set("q", params.q);
     if (params.tag) qs.set("tag", params.tag);
     if (params.topic) qs.set("topic", params.topic);
+    if (params.category) qs.set("category", params.category);
     if (page > 1) qs.set("page", String(page));
     const s = qs.toString();
     return s ? `/search?${s}` : "/search";
@@ -53,6 +54,17 @@ export default async function SearchPage({ searchParams }: Props) {
       </h1>
       <div className="mb-30 max-w-content lg:w-2/3">
         <SearchForm defaultValue={outcome.params.q ?? ""} />
+        {outcome.params.category ? (
+          <p className="type-small m-0 mt-8 text-body">
+            Showing results from one category.{" "}
+            <Link
+              href={`/search?q=${encodeURIComponent(outcome.params.q ?? "")}`}
+              className="text-accent underline"
+            >
+              Search all categories
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       {outcome.kind === "empty" ? <BrowseCategories /> : null}

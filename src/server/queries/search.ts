@@ -13,6 +13,7 @@ export interface SearchInput {
   q?: string;
   tagSlug?: string;
   topicSlug?: string;
+  categorySlug?: string;
   page: number;
 }
 
@@ -25,6 +26,7 @@ export async function searchPosts({
   q,
   tagSlug,
   topicSlug,
+  categorySlug,
   page,
 }: SearchInput): Promise<SearchResult> {
   const query = q ? sql`websearch_to_tsquery('english', ${q})` : null;
@@ -49,6 +51,16 @@ export async function searchPosts({
           .from(postTopics)
           .innerJoin(topics, eq(topics.id, postTopics.topicId))
           .where(and(eq(postTopics.postId, posts.id), eq(topics.slug, topicSlug))),
+      ),
+    );
+  }
+  if (categorySlug) {
+    filters.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(categories)
+          .where(and(eq(categories.id, posts.categoryId), eq(categories.slug, categorySlug))),
       ),
     );
   }

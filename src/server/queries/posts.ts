@@ -449,3 +449,84 @@ export const withTag = (tagId: string): SQL =>
 
 export const inCategory = (categoryId: string): SQL => eq(posts.categoryId, categoryId);
 export const byAuthor = (authorId: string): SQL => eq(posts.authorId, authorId);
+
+// Cached listing pages (feature 002). Sort and filter values are validated by the caller
+// (src/server/services/listing.ts); page sizes come from src/server/services/page-sizes.ts.
+
+export async function listCategoryPage(
+  categoryId: string,
+  sort: ListingOrder,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `category:${categoryId}`);
+  return findPublicPostsPage({ where: inCategory(categoryId), sort, page, pageSize });
+}
+
+export async function listTopicPage(
+  topicId: string,
+  sort: ListingOrder,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `topic:${topicId}`);
+  return findPublicPostsPage({ where: inTopic(topicId), sort, page, pageSize });
+}
+
+export async function listTagPage(
+  tagId: string,
+  sort: ListingOrder,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `tag:${tagId}`);
+  return findPublicPostsPage({ where: withTag(tagId), sort, page, pageSize });
+}
+
+/** An author's posts, optionally limited to one category (the author page filter). */
+export async function listAuthorPage(
+  authorId: string,
+  categoryId: string | null,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `author:${authorId}`);
+  const where = categoryId ? and(byAuthor(authorId), inCategory(categoryId)) : byAuthor(authorId);
+  const [items, total] = await Promise.all([
+    findPublicPostsPage({ where, page, pageSize }),
+    countPublicPostsWhere(where),
+  ]);
+  return { items, total };
+}
+
+/** "Most read" lists: the 7-day view ranking, optionally within a category or by an author. */
+export async function listTrendingWithin(
+  scope: { categoryId?: string; authorId?: string },
+  limit: number,
+) {
+  "use cache";
+  cacheLife("trending");
+  cacheTag("trending", "posts");
+  const filter = scope.categoryId
+    ? inCategory(scope.categoryId)
+    : scope.authorId
+      ? byAuthor(scope.authorId)
+      : undefined;
+  return findTrendingPosts(limit, new Date(), filter);
+}
+
+/** The newest public posts in a category (category page hero tiles). */
+export async function listNewestInCategory(categoryId: string, limit: number) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `category:${categoryId}`);
+  return findPublicPostsPage({ where: inCategory(categoryId), page: 1, pageSize: limit });
+}

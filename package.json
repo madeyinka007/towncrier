@@ -38,6 +38,9 @@
     "cache:revalidate": "tsx --conditions=react-server --env-file-if-exists=.env scripts/cache-revalidate.ts",
     "newsletter:export": "tsx --conditions=react-server --env-file-if-exists=.env scripts/newsletter-export.ts",
     "newsletter:unsubscribe": "tsx --conditions=react-server --env-file-if-exists=.env scripts/newsletter-unsubscribe.ts",
+    "tips:list": "tsx --conditions=react-server --env-file-if-exists=.env scripts/tips-list.ts",
+    "tips:mark": "tsx --conditions=react-server --env-file-if-exists=.env scripts/tips-mark.ts",
+    "tips:delete": "tsx --conditions=react-server --env-file-if-exists=.env scripts/tips-delete.ts",
     "test:coverage": "vitest run --config vitest.coverage.config.mts --coverage"
   },
   "dependencies": {
