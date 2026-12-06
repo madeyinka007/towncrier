@@ -1,24 +1,39 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 2.0.1 → 2.0.2
-Bump rationale: PATCH. §11.3 could not be followed as written for Google sign-in: browsers send
-no `Origin` header on the GET redirect back from Google, and that GET is what completes the
-sign-in. The rule is reworded so the Origin check applies to POST handlers and GET OAuth
-callbacks are validated by `state`, PKCE and `nonce`. No change in intent.
-
-Found by /speckit-analyze on feature 002 (finding C1).
+Version change: 2.0.2 → 3.0.0
+Bump rationale: MAJOR. The project owner chose AWS Amplify Hosting and Neon PostgreSQL for
+staging and production. Amplify builds from source per branch and cannot run the Docker image,
+so the "promote one immutable image, never rebuild" rule (§13.4) is redefined, the runtime moves
+from Node.js 26 to Node.js 24 (the newest Amplify supports), and §11.5 / §11.7 gain hosting-
+specific allowances. Redefining a deployment rule and the stack (§3.1) is backward-incompatible.
 
 Modified sections:
-  - §11.3 CSRF: Origin check scoped to mutating POST Route Handlers (Apple's form POST callback
-    stays the one named exception); GET OAuth provider callbacks are exempt from the POST-only
-    rule and validated by `state`, PKCE (where supported) and `nonce`.
+  - §1.2 Non-functional: Docker-based local development; Amplify + Neon hosting.
+  - §3.1 Mandated stack: Runtime Node.js 24 LTS; new Hosting row (AWS Amplify Hosting, SSR);
+    Database row names Neon; Containers row scoped to local development and CI.
+  - §11.5 Secrets: runtime secrets may be written to `.env.production` inside the Amplify build
+    only (Amplify does not pass environment variables to the SSR runtime).
+  - §11.7 Database security: the database may be reached over a managed provider's public TLS
+    endpoint when the host has no fixed egress IPs; backups via Neon point-in-time restore.
+  - §13 title and §13.1: the Dockerfile stays for local development, CI and portability.
+  - §13.3 Environments: Amplify branches `main` (staging) and `production`.
+  - §13.4 Deployment: same Git SHA (not image) promoted; migrations, Amplify build, health
+    check, redeploy-previous rollback; pooled vs direct Neon endpoints; no Amplify APIs in
+    application code.
+  - §14.4 CI job 11: the image is built as a portability check and no longer pushed.
+  - §14.5 CD: production deploys the tagged SHA through the `production` Amplify branch.
 
 Added sections: none. Removed sections: none.
 
 Templates requiring updates:
   - .specify/templates/*                  ✅ no edit needed
-  - specs/002-site-redesign/*             ✅ contracts/http-api.md already describes this behaviour
+  - .github/workflows/deploy.yml, ci.yml  ⚠ follow-up: replace SSH rollout with Amplify jobs
+  - scripts/deploy/rollout.sh             ⚠ follow-up: replace with an Amplify version
+  - amplify.yml                           ⚠ follow-up: add
+  - .nvmrc, package.json engines, Dockerfile, CI node-version  ⚠ follow-up: Node 24
+  - docs/operations.md, README.md         ⚠ follow-up: Amplify + Neon setup and releases
+  - specs/002-site-redesign/plan.md       ⚠ follow-up: note the hosting change
 
 Deferred TODOs: none.
 -->
@@ -78,7 +93,8 @@ subscription, tags and topics, optional reader accounts (Principle VI) with save
 following of topics and authors, and tip submissions (§8.9).
 
 **Non-functional:** Google Analytics 4, dynamic SEO metadata, crawlability, Docker-based
-environments, Git-based CI/CD.
+local development, AWS Amplify Hosting with Neon PostgreSQL for staging and production,
+Git-based CI/CD.
 
 ### 1.3 Out of scope (MUST NOT be built without a constitutional amendment)
 
@@ -314,10 +330,10 @@ budget fails the job.
 | --- | --- | --- |
 | Framework | Next.js 16 (App Router) | `cacheComponents` enabled; Pages Router MUST NOT be used |
 | Language | TypeScript 5, `strict: true` | see §12.1 |
-| Runtime | Node.js 26 LTS | pinned in `.nvmrc`, `engines` and the Dockerfile |
+| Runtime | Node.js 24 LTS | pinned in `.nvmrc`, `engines`, `amplify.yml`, CI and the Dockerfile; the newest version AWS Amplify Hosting runs |
 | UI | React 19 | |
 | Styling | Tailwind CSS v4 + design tokens | see §5.2 |
-| Database | PostgreSQL 18 | |
+| Database | PostgreSQL 18 (Neon in staging and production) | see §11.7, §13.4 |
 | ORM / migrations | Drizzle ORM + drizzle-kit | see §6 |
 | Validation | Zod | shared by Server Actions, Route Handlers and env parsing |
 | Media | Cloudinary | see §11.6 |
@@ -328,7 +344,8 @@ budget fails the job.
 | E2E tests | Playwright | |
 | Lint / format | ESLint (flat config, `eslint-config-next`) + Prettier | |
 | Package manager | npm, with committed `package-lock.json` | other lockfiles MUST NOT exist |
-| Containers | Docker + Docker Compose | see §13 |
+| Hosting | AWS Amplify Hosting (Next.js SSR) | staging and production; see §13.4 |
+| Containers | Docker + Docker Compose | local development, CI and portability; see §13 |
 | CI/CD | GitHub Actions | see §14 |
 
 ### 3.2 Changing the stack
@@ -959,6 +976,11 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
   secrets and keys, and the email provider key) live only in environment variables or the host's
   secret store. They MUST NOT be committed, logged, baked into Docker images, or prefixed
   `NEXT_PUBLIC_`.
+- Exception for AWS Amplify Hosting, which does not pass environment variables to the SSR
+  runtime: the `amplify.yml` build MAY write the server variables to `.env.production` inside
+  the build, and nowhere else. The build MUST NOT print them, and the file MUST NOT reach
+  `public/`, `.next/static` or any client bundle. Values are set in the Amplify console per
+  branch (or AWS Secrets Manager), never in the repository.
 - Modules that read secrets import `server-only`. A client bundle containing a secret name is a
   release blocker.
 - CI uses GitHub Actions encrypted secrets. Secret scanning (gitleaks or GitHub secret scanning)
@@ -980,9 +1002,13 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 - The application database role has DML rights only (SELECT/INSERT/UPDATE/DELETE). DDL runs only
   in the migration step with a separate migration role.
 - The database port MUST NOT be exposed publicly. In Compose it is reachable only on the internal
-  network (and on localhost for development).
-- Automated daily backups with ≥ 7 days retention are required in production. A restore MUST be
-  tested before first launch.
+  network (and on localhost for development). Exception: when the application host has no fixed
+  egress IP addresses (AWS Amplify), a managed provider's public endpoint (Neon) is acceptable,
+  provided it enforces TLS, every role has a generated password of ≥ 32 characters, and IP
+  allow-listing is enabled for any access path that does have fixed addresses.
+- Automated daily backups with ≥ 7 days retention are required in production. Neon's
+  point-in-time restore satisfies this when the plan's history retention is ≥ 7 days. A restore
+  MUST be tested before first launch.
 
 ### 11.8 Dependencies
 
@@ -1063,9 +1089,12 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
   starts from migrated, seeded fixtures.
 - Flaky tests are fixed or quarantined within 2 working days, with a linked issue.
 
-## 13. Docker and Deployment Standards
+## 13. Docker, Hosting and Deployment Standards
 
 ### 13.1 Dockerfile
+
+The Dockerfile serves local development, CI and portability to any container host; staging and
+production run on AWS Amplify (§13.4) and do not use the image.
 
 - A multi-stage `Dockerfile` with stages `deps` (`npm ci`), `builder` (`next build` with
   `output: "standalone"`) and `runner`.
@@ -1096,21 +1125,28 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 | Environment | Branch / trigger | Indexing | Data |
 | --- | --- | --- | --- |
 | Local | developer machine | blocked | seed data |
-| Preview / staging | PR or `main` | blocked (`noindex` + `Disallow: /`) | seed or anonymized copy |
-| Production | version tag `v*` | allowed | live |
+| Preview / staging | PR or `main` (Amplify branch `main`) | blocked (`noindex` + `Disallow: /`) | seed or anonymized copy (Neon branch `staging`) |
+| Production | version tag `v*` (Amplify branch `production`) | allowed | live (Neon branch `production`) |
 
 Environment differences are expressed only through environment variables, never code branches
 on environment names (except the indexing guard and analytics enablement).
 
 ### 13.4 Deployment
 
-- The same immutable image (tagged with the Git SHA) is promoted from staging to production.
-  Production MUST NOT rebuild.
-- Release order: (1) run migrations with the migration role; (2) deploy the new image; (3) wait
-  for `/api/health` to pass; (4) shift traffic. If the health check fails, roll back to the
-  previous image. Migrations are backward compatible (§6.1), so the old image keeps working.
-- The application is stateless. Any OCI-compatible container host with managed PostgreSQL is
-  acceptable, and no host-specific APIs may be used in application code.
+- Staging and production run on AWS Amplify Hosting (Next.js SSR) with Neon PostgreSQL.
+- The same Git SHA is promoted from staging to production: production builds exactly the commit
+  that passed on staging, from the committed `package-lock.json`. Amplify automatic builds are
+  off; only the Deploy workflow starts builds.
+- Release order: (1) run migrations with the migration role against Neon's direct (unpooled)
+  endpoint; (2) start the Amplify build for the SHA, which Amplify switches to atomically only if
+  the build succeeds; (3) wait for `/api/health` to pass and report that SHA as `version`; (4) if
+  it fails, redeploy the previous SHA. Migrations are backward compatible (§6.1), so the previous
+  version keeps working.
+- The application connects through Neon's pooled endpoint with a small pool per instance
+  (`DB_POOL_MAX`).
+- The application is stateless. Host-specific configuration lives only in `amplify.yml` and the
+  deploy workflow; no Amplify or AWS APIs may be used in application code, so the Docker image
+  can run on any OCI-compatible host if hosting changes.
 
 ## 14. Git and CI/CD Standards
 
@@ -1161,14 +1197,14 @@ Jobs (all required for merge):
 9. **lighthouse**: Lighthouse CI on `/`, a category page and an article page against the budgets
    in §10.3.
 10. **security**: `npm audit --audit-level=high`, secret scan.
-11. **docker**: build the production image (and on `main`, push to the registry tagged with the
-    SHA).
+11. **docker**: build the production image as a portability check (not pushed; §13.1).
 
 ### 14.5 CD
 
-- Merge to `main` → deploy to staging automatically.
+- Merge to `main` → deploy to staging (Amplify branch `main`) automatically.
 - Production deploy is triggered by pushing a SemVer tag `vX.Y.Z` on a commit already verified
-  on staging, and requires manual approval through a GitHub Environment.
+  on staging, and requires manual approval through a GitHub Environment. The workflow then moves
+  the Amplify `production` branch to that commit and runs the release order in §13.4.
 - Every deploy records the Git SHA in `/api/health` output (`"version"`).
 
 ## 15. Architectural Constraints
@@ -1243,4 +1279,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 2.0.2 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-05
+**Version**: 3.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-06
