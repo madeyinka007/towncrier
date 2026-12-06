@@ -1,12 +1,12 @@
 # Towncrier
 
-An editorial news site: politics, business, policies, leadership and branding. Readers need no account (optional reader accounts are planned behind `FEATURE_READER_ACCOUNTS`); editors publish through command-line scripts. Built with Next.js 16 (App Router, Cache Components), PostgreSQL 18 and Drizzle, styled with the Locapitol design system, and deployed as a Docker image.
+An editorial news site: politics, business, policies, leadership and branding. Readers need no account (optional reader accounts are planned behind `FEATURE_READER_ACCOUNTS`); editors publish through command-line scripts. Built with Next.js 16 (App Router, Cache Components), PostgreSQL 18 and Drizzle, styled with the Locapitol design system, and hosted on AWS Amplify with Neon PostgreSQL (a Docker image is kept for local use and portability).
 
 The rules this codebase follows are in [`.specify/memory/constitution.md`](.specify/memory/constitution.md). The feature specs, plans and contracts are in [`specs/001-news-publishing-site/`](specs/001-news-publishing-site/) and [`specs/002-site-redesign/`](specs/002-site-redesign/) (the redesign: new homepage, topic, tag and author pages, tips, Terms of Use).
 
 ## Quick start
 
-You need Node.js 26 (`.nvmrc`), npm and Docker.
+You need Node.js 24 (`.nvmrc`), npm and Docker.
 
 ```bash
 cp .env.example .env          # dummy values work locally; set DB_PORT if 5432 is taken
@@ -112,4 +112,4 @@ npm run cache:revalidate    -- posts nav       # manual cache refresh
 
 ## Deployment
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, integration, migration-drift, build with a bundle budget, E2E with axe, Lighthouse, a security audit and the Docker build on every pull request. Merges to `main` deploy to staging. A `vX.Y.Z` tag promotes the same image to production after manual approval. Migrations always run first, with the migrator role.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit, integration, migration-drift, build with a bundle budget, E2E with axe, Lighthouse, a security audit and a Docker build check on every pull request. Staging and production run on **AWS Amplify Hosting** with **Neon** PostgreSQL: merges to `main` deploy to staging, and a `vX.Y.Z` tag promotes the same commit to production after manual approval. Migrations always run first, with the migration role. Setup and release steps: [docs/operations.md](docs/operations.md#hosting-aws-amplify--neon-constitution-v3-134).

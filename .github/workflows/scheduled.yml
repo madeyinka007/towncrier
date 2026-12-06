@@ -1,0 +1,52 @@
+# Scheduled jobs (docs/operations.md § Scheduled jobs). Amplify has no cron, so they run here
+# against each environment's Neon database with the application role.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "15 3 * * *" # daily: prune
+    - cron: "45 3 * * 1" # Mondays: counter drift check (dry run)
+  workflow_dispatch:
+    inputs:
+      job:
+        type: choice
+        options: [prune, counts-reconcile]
+        default: prune
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [staging, production]
+    runs-on: ubuntu-latest
+    environment: ${{ matrix.environment }}
+    env:
+      # The scripts validate the full server env (§4.5) but use only the database and
+      # TIP_RETENTION_DAYS. The other values below are inert placeholders, never real secrets.
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TIP_RETENTION_DAYS: ${{ vars.TIP_RETENTION_DAYS || '365' }}
+      SITE_ENV: ${{ matrix.environment == 'production' && 'production' || 'preview' }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+      DB_POOL_MAX: "2"
+      IP_HASH_SECRET: scheduled-job-placeholder-not-used-0000
+      FORM_SIGNING_SECRET: scheduled-job-placeholder-not-used-0000
+      REVALIDATE_SECRET: scheduled-job-placeholder-not-used-0000
+      TRUSTED_PROXY_HEADER: x-forwarded-for
+      CLOUDINARY_API_KEY: unused
+      CLOUDINARY_API_SECRET: unused
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: unused
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - name: Prune
+        if: github.event.schedule == '15 3 * * *' || inputs.job == 'prune'
+        run: npm run prune
+      - name: Counter drift check (dry run)
+        if: github.event.schedule == '45 3 * * 1' || inputs.job == 'counts-reconcile'
+        run: npm run counts:reconcile -- --dry-run

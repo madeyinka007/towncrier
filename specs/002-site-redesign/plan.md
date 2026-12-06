@@ -28,7 +28,7 @@ The approach keeps feature 001's architecture unchanged: Server Components, cach
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5 (`strict`, unchanged settings) on Node.js 26 LTS.
+**Language/Version**: TypeScript 5 (`strict`, unchanged settings) on Node.js 24 LTS (constitution v3.0.0; was 26).
 
 **Primary Dependencies**:
 
@@ -40,7 +40,7 @@ The approach keeps feature 001's architecture unchanged: Server Components, cach
 
 **Testing**: Vitest (unit, integration against `towncrier_test`), Playwright + axe (E2E, including no-JS and the outbox email sign-in), Lighthouse CI, and the bundle-size check. The route lists are extended (research R-34).
 
-**Target Platform**: Unchanged: Linux container (`node:26-alpine`, standalone) on the SSH Docker host, managed PostgreSQL, evergreen browsers from 320px.
+**Target Platform**: AWS Amplify Hosting (Next.js SSR) with Neon PostgreSQL 18 (constitution v3.0.0, PR #19; previously a Docker image on an SSH host). The `node:24-alpine` standalone image is kept for local use and portability. Evergreen browsers from 320px.
 
 **Project Type**: Web application, a single full-stack Next.js project.
 

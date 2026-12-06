@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Multi-stage build (constitution §13.1). Pin by digest in production pipelines.
-ARG NODE_IMAGE=node:26-alpine
+ARG NODE_IMAGE=node:24-alpine
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
