@@ -78,6 +78,9 @@ test.describe("US3 — the redesigned category page (feature 002)", () => {
       .getByRole("link", { name: "Most read" })
       .click();
     await expect(page).toHaveURL(/\?sort=most-read$/);
+    // Check the head a crawler gets on a fresh load (after a client navigation React may
+    // briefly keep the previous page's identical canonical tag).
+    await page.reload();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",

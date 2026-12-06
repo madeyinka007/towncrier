@@ -217,6 +217,8 @@ const SAMPLE_POSTS: SamplePost[] = [
     category: "Politics",
     tags: ["Elections"],
     topics: ["Elections 2027"],
+    // Older featured stories keep Highlights filled below the homepage top grid.
+    featured: true,
     daysAgo: 11,
   },
   {
@@ -275,6 +277,7 @@ const SAMPLE_POSTS: SamplePost[] = [
     title: "Energy Firms Report Record Investment in Grid Storage",
     category: "Business",
     tags: ["Energy"],
+    featured: true,
     daysAgo: 8.5,
   },
   {
@@ -315,6 +318,7 @@ const SAMPLE_POSTS: SamplePost[] = [
     title: "Hospital Waiting List Targets Rewritten Under New Plan",
     category: "Policies",
     tags: ["Healthcare"],
+    featured: true,
     daysAgo: 9.5,
   },
   {
@@ -348,6 +352,7 @@ const SAMPLE_POSTS: SamplePost[] = [
     title: "Boards Turn to Skills Audits as Governance Rules Tighten",
     category: "Leadership",
     tags: ["Regulation", "Management"],
+    featured: true,
     daysAgo: 7.2,
   },
   {

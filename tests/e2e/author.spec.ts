@@ -30,6 +30,9 @@ test.describe("US6 — author pages (feature 002)", () => {
       .getByRole("link", { name: "Politics" })
       .click();
     await expect(page).toHaveURL(new RegExp(`${path}\\?category=politics$`));
+    // Check the head a crawler gets on a fresh load (after a client navigation React may
+    // briefly keep the previous page's identical canonical tag).
+    await page.reload();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
