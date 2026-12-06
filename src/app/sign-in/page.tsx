@@ -34,8 +34,10 @@ const ERRORS: Record<string, string> = {
  * button and never consumes the link on GET (§11.3).
  */
 export default async function SignInPage({ searchParams }: Props) {
-  if (!readerAccountsEnabled()) notFound();
+  // Request time first: the flag is a runtime setting, so it must never be read while the page
+  // is prerendered at build (a build without the flag would bake a 404 into the shell).
   await connection();
+  if (!readerAccountsEnabled()) notFound();
   const search = await searchParams;
   const next = safeNextPath(firstParam(search.next));
   const intent = firstParam(search.intent) ?? null;
