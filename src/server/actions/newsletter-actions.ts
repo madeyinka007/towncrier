@@ -37,7 +37,12 @@ async function handle(form: FormData): Promise<NewsletterState> {
     };
   }
   try {
-    const ipHash = ipHashFrom(await headers(), env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+    const ipHash = ipHashFrom(
+      await headers(),
+      env.TRUSTED_PROXY_HEADER,
+      env.IP_HASH_SECRET,
+      env.TRUSTED_PROXY_HOPS,
+    );
     await assertWithinLimit("newsletter", ipHash);
     const { message } = await subscribe(parsed.data);
     return { ok: true, message, submittedAt: Date.now() };

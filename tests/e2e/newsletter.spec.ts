@@ -55,10 +55,12 @@ test.describe("US7 — newsletter", () => {
       stdio: "pipe",
     });
     expect((await rowsFor(addr))[0]?.status).toBe("unsubscribed");
+    // Feature 002: category pages use the site-wide footer signup (#subscribe).
     await page.goto("/category/business");
-    await box(page).getByRole("textbox", { name: "Email address" }).fill(addr);
-    await box(page).getByRole("button", { name: "Subscribe" }).click();
-    await expect(box(page).getByRole("status")).toHaveText("Thanks — you're subscribed.");
+    const footer = page.locator("#subscribe");
+    await footer.getByRole("textbox", { name: "Email address" }).fill(addr);
+    await footer.getByRole("button", { name: "Subscribe" }).click();
+    await expect(footer.getByRole("status")).toHaveText("Thanks — you're subscribed.");
     expect(await rowsFor(addr)).toEqual([
       { email: addr, status: "active", source: "/category/business" },
     ]);

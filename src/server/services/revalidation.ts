@@ -4,7 +4,7 @@ import { z } from "zod";
 
 /** Cache tags operators may revalidate (data-model.md § Validation schemas › revalidateInput). */
 export const CACHE_TAG_PATTERN =
-  /^(posts|nav|tags|topics|trending|post:[0-9a-f-]{36}|category:[0-9a-f-]{36})$/;
+  /^(posts|nav|tags|topics|authors|settings|trending|(post|category|topic|tag|author):[0-9a-f-]{36})$/;
 
 export const revalidateInput = z.object({
   tags: z.array(z.string().regex(CACHE_TAG_PATTERN, "unknown cache tag")).min(1).max(50),

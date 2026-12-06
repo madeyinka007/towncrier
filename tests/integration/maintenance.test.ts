@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
-import { comments, postLikes, posts, postViewEvents, rateLimits } from "@/server/db/schema";
+import { comments, postLikes, posts, postViewEvents, rateLimits, tips } from "@/server/db/schema";
 import { findCounterDrift, prune, reconcileCounters } from "@/server/queries/maintenance";
 import { closeTestPools, resetDb, seedFixtures } from "./helpers";
 
@@ -57,7 +57,31 @@ describe("prune", () => {
       { postId: published.id, visitorId: V(1), viewDate: "2026-08-01" },
       { postId: published.id, visitorId: V(2), viewDate: "2026-11-30" },
     ]);
-    expect(await prune(now)).toEqual({ rateLimits: 1, viewEvents: 1 });
+    expect(await prune(now)).toEqual({
+      rateLimits: 1,
+      viewEvents: 1,
+      tips: 0,
+      signInTokens: 0,
+      sessions: 0,
+    });
     expect(await db.select().from(postViewEvents)).toHaveLength(1);
+  });
+
+  it("deletes tips older than the retention period (constitution §8.9)", async () => {
+    const now = new Date("2026-12-02T12:00:00Z");
+    const tip = (createdAt: Date) => ({
+      message: "A tip about the council budget.",
+      source: "/category/politics",
+      ipHash: "i".repeat(64),
+      messageHash: "m".repeat(64),
+      createdAt,
+    });
+    await db
+      .insert(tips)
+      .values([tip(new Date("2025-11-01T00:00:00Z")), tip(new Date("2026-11-01T00:00:00Z"))]);
+    expect((await prune(now, 365)).tips).toBe(1);
+    expect(await db.select().from(tips)).toHaveLength(1);
+    expect((await prune(now, 30)).tips).toBe(1);
+    expect(await db.select().from(tips)).toHaveLength(0);
   });
 });

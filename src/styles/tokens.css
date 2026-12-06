@@ -116,6 +116,11 @@
   --size-logo-footer: 26px;
   /* List-card thumbnail width (bundle.css .lc-card--list .lc-thumb). */
   --size-list-thumb: 120px;
+  /* Feature 002 design (Towncrier Blog canvas): sidebar list thumbnail on the right, author
+     avatar circles (reporter list, author header). */
+  --size-compact-thumb: 96px;
+  --size-avatar-sm: 48px;
+  --size-avatar-lg: 160px;
   /* Comment textarea height (bundle.css textarea.lc-input). */
   --size-textarea: 184px;
   /* Minimum touch target on touch viewports (constitution §5.4). */
@@ -159,6 +164,11 @@
   --spacing-logo: var(--size-logo);
   --spacing-logo-footer: var(--size-logo-footer);
   --spacing-list-thumb: var(--size-list-thumb);
+  --spacing-compact-thumb: var(--size-compact-thumb);
+  --spacing-avatar-sm: var(--size-avatar-sm);
+  --spacing-avatar-lg: var(--size-avatar-lg);
+  --spacing-rule-grown: var(--size-rule-grown);
+  --spacing-slider-nav: var(--size-slider-nav);
   --spacing-textarea: var(--size-textarea);
   --spacing-touch: var(--size-touch);
   --spacing-progress: var(--size-progress);

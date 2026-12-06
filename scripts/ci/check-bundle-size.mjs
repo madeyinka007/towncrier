@@ -25,6 +25,11 @@ const ROUTES = [
   "/article/coalition-talks-resume-as-deadline-for-new-cabinet-nears",
   "/search?q=bank",
   "/privacy-policy",
+  // Feature 002
+  "/topic/cost-of-living",
+  "/tag/parliament",
+  "/author/amara-okafor",
+  "/terms",
 ];
 
 const manifest = JSON.parse(readFileSync(".next/build-manifest.json", "utf8"));

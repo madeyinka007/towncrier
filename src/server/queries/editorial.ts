@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { db, type Executor } from "@/server/db/client";
 import {
   authors,
@@ -67,6 +67,21 @@ export async function replacePostTopics(
   await executor.delete(postTopics).where(eq(postTopics.postId, postId));
   if (topicIds.length)
     await executor.insert(postTopics).values(topicIds.map((topicId) => ({ postId, topicId })));
+}
+
+/** Tag and topic ids of a post, for cache revalidation of the term pages (feature 002). */
+export async function findPostTermIds(
+  postId: string,
+  executor: Executor = db,
+): Promise<{ tagIds: string[]; topicIds: string[] }> {
+  const [tagRows, topicRows] = await Promise.all([
+    executor.select({ id: postTags.tagId }).from(postTags).where(eq(postTags.postId, postId)),
+    executor
+      .select({ id: postTopics.topicId })
+      .from(postTopics)
+      .where(eq(postTopics.postId, postId)),
+  ]);
+  return { tagIds: tagRows.map((r) => r.id), topicIds: topicRows.map((r) => r.id) };
 }
 
 export async function insertSlugRedirect(
@@ -202,10 +217,31 @@ export async function upsertTopic(values: {
   return row;
 }
 
+/**
+ * A published post in the topic that may become its key story (data-model.md
+ * § topics.key_post_id), or null.
+ */
+export async function findKeyStoryCandidate(postSlug: string, topicId: string) {
+  const [row] = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .innerJoin(postTopics, and(eq(postTopics.postId, posts.id), eq(postTopics.topicId, topicId)))
+    .where(and(eq(posts.slug, postSlug), eq(posts.status, "published")))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function setTopicKeyPost(topicId: string, postId: string | null): Promise<void> {
+  await db.update(topics).set({ keyPostId: postId }).where(eq(topics.id, topicId));
+}
+
 export async function upsertAuthor(values: {
   name: string;
   bio?: string | null;
   avatarPublicId?: string | null;
+  /** Feature 002 data-model.md § authors.role and authors.joined_year. */
+  role?: string | null;
+  joinedYear?: number | null;
 }) {
   const set = Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined));
   const [row] = await db

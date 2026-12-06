@@ -10,6 +10,8 @@ export interface NewsArticleInput {
   publishedAt: string;
   updatedAt: string;
   authorName: string;
+  /** Author page path (feature 002); the author is a `Person` with that URL. */
+  authorPath: string;
   section: string;
   keywords: string[];
 }
@@ -36,8 +38,7 @@ export function newsArticleJsonLd(input: NewsArticleInput) {
     ...(input.imageUrl ? { image: [input.imageUrl] } : {}),
     datePublished: input.publishedAt,
     dateModified: input.updatedAt,
-    // There are no author pages (§1.3); the byline anchor on the article identifies the author.
-    author: [{ "@type": "Person", name: input.authorName, url: `${url}#byline` }],
+    author: [{ "@type": "Person", name: input.authorName, url: absoluteUrl(input.authorPath) }],
     publisher: publisher(),
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     articleSection: input.section,
@@ -82,4 +83,42 @@ export function websiteJsonLd() {
 export function organizationJsonLd() {
   const sameAs = Object.values(SITE.social).filter((v): v is string => Boolean(v));
   return { "@context": "https://schema.org", ...publisher(), ...(sameAs.length ? { sameAs } : {}) };
+}
+
+/** Topic and tag pages (feature 002, contracts/routes.md § JSON-LD). */
+export function collectionPageJsonLd(input: { name: string; description: string; path: string }) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: input.name,
+    description: input.description,
+    url: absoluteUrl(input.path),
+    inLanguage: SITE.language,
+    isPartOf: { "@type": "WebSite", name: SITE.name, url: SITE.url },
+  };
+}
+
+/** Author pages: a `ProfilePage` whose main entity is the `Person`. */
+export function profilePageJsonLd(input: {
+  name: string;
+  path: string;
+  role: string | null;
+  bio: string | null;
+  imageUrl: string | null;
+}) {
+  const url = absoluteUrl(input.path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfilePage",
+    url,
+    mainEntity: {
+      "@type": "Person",
+      name: input.name,
+      url,
+      ...(input.role ? { jobTitle: input.role } : {}),
+      ...(input.bio ? { description: input.bio } : {}),
+      ...(input.imageUrl ? { image: input.imageUrl } : {}),
+      worksFor: { "@type": "Organization", name: SITE.name, url: SITE.url },
+    },
+  };
 }

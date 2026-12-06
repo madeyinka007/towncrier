@@ -6,7 +6,8 @@ import { slugParam } from "@/lib/params";
  * Editorial input schemas (contracts/operator-cli.md `post:import`, data-model.md § posts).
  * Lengths mirror the database: posts.title ≤110, posts.excerpt ≤200, posts.featured_image_alt
  * ≤250, posts.seo_title ≤60, posts.seo_description ≤160, posts.og_image_public_id ≤255,
- * posts.canonical_url ≤500, slugs per the slug pattern (≤80).
+ * posts.canonical_url ≤500, slugs per the slug pattern (≤80). Feature 002: posts.standfirst ≤300,
+ * posts.lead_caption ≤250 and only with a featured image (data-model.md).
  */
 const termName = z.string().trim().min(1).max(60);
 
@@ -19,6 +20,8 @@ export const postFrontMatter = z
     author: slugParam,
     featured_image: z.string().trim().min(1).max(255).optional(),
     featured_image_alt: z.string().trim().min(1).max(250).optional(),
+    standfirst: z.string().trim().min(1).max(300).optional(),
+    lead_caption: z.string().trim().min(1).max(250).optional(),
     tags: z.array(termName).default([]),
     topics: z.array(termName).default([]),
     featured: z.boolean().default(false),
@@ -34,6 +37,10 @@ export const postFrontMatter = z
   .refine((fm) => !fm.featured_image || fm.featured_image_alt, {
     message: "featured_image_alt is required when featured_image is set",
     path: ["featured_image_alt"],
+  })
+  .refine((fm) => !fm.lead_caption || fm.featured_image, {
+    message: "lead_caption needs featured_image",
+    path: ["lead_caption"],
   });
 
 export type PostFrontMatter = z.infer<typeof postFrontMatter>;

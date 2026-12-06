@@ -27,6 +27,8 @@ export const searchParamsSchema = z.object({
   ),
   tag: z.preprocess(first, slugParam.optional().catch(undefined)),
   topic: z.preprocess(first, slugParam.optional().catch(undefined)),
+  /** Limits results to one category (the category page sidebar search, feature 002 FR-014). */
+  category: z.preprocess(first, slugParam.optional().catch(undefined)),
   page: z.preprocess(first, pageParam.catch(1)),
 });
 
@@ -56,7 +58,13 @@ export async function runSearch(
   const [tagName, topicName, { results, total }] = await Promise.all([
     params.tag ? findTagName(params.tag) : Promise.resolve(null),
     params.topic ? findTopicName(params.topic) : Promise.resolve(null),
-    searchPosts({ q: params.q, tagSlug: params.tag, topicSlug: params.topic, page: params.page }),
+    searchPosts({
+      q: params.q,
+      tagSlug: params.tag,
+      topicSlug: params.topic,
+      categorySlug: params.category,
+      page: params.page,
+    }),
   ]);
   return {
     kind: "results",

@@ -9,6 +9,7 @@ import {
   findAuthorIdBySlug,
   findCategoryIdBySlug,
   findPostBySlug,
+  findPostTermIds,
   findTopicsByName,
   insertPost,
   insertSlugRedirect,
@@ -31,15 +32,38 @@ export interface Outcome {
   tags: string[];
 }
 
-const tagsFor = (post: Pick<Post, "id" | "categoryId">, previousCategoryId?: string) => [
-  "posts",
-  "trending",
-  `post:${post.id}`,
-  `category:${post.categoryId}`,
-  ...(previousCategoryId && previousCategoryId !== post.categoryId
-    ? [`category:${previousCategoryId}`]
-    : []),
-];
+type Executor = Parameters<typeof findPostBySlug>[1];
+type TermIds = { tagIds: string[]; topicIds: string[] };
+
+/**
+ * Cache tags touched by a change to `post`: listings, the post itself, its category and (feature
+ * 002) its author, tag and topic pages. `before` carries the previous category, author and terms
+ * so pages the post left are refreshed too.
+ */
+async function tagsFor(
+  post: Pick<Post, "id" | "categoryId" | "authorId">,
+  executor: Executor,
+  before: { categoryId?: string; authorId?: string; terms?: TermIds } = {},
+): Promise<string[]> {
+  const terms = await findPostTermIds(post.id, executor);
+  const tagIds = new Set([...terms.tagIds, ...(before.terms?.tagIds ?? [])]);
+  const topicIds = new Set([...terms.topicIds, ...(before.terms?.topicIds ?? [])]);
+  const list = [
+    "posts",
+    "trending",
+    "authors",
+    `post:${post.id}`,
+    `category:${post.categoryId}`,
+    `author:${post.authorId}`,
+    ...[...tagIds].map((id) => `tag:${id}`),
+    ...[...topicIds].map((id) => `topic:${id}`),
+  ];
+  if (before.categoryId && before.categoryId !== post.categoryId) {
+    list.push(`category:${before.categoryId}`);
+  }
+  if (before.authorId && before.authorId !== post.authorId) list.push(`author:${before.authorId}`);
+  return [...new Set(list)];
+}
 
 /** A slug is immutable once a post has ever been public (it has a published_at). */
 const everPublished = (post: Post) => post.publishedAt !== null || post.status === "archived";
@@ -88,6 +112,7 @@ export async function importPost(input: ImportInput): Promise<Outcome> {
       existing = old;
     }
 
+    const previousTerms = existing ? await findPostTermIds(existing.id, tx) : undefined;
     const imageId = input.featuredImagePublicId ?? fm.featured_image ?? null;
     const values = {
       slug,
@@ -96,6 +121,8 @@ export async function importPost(input: ImportInput): Promise<Outcome> {
       bodyMarkdown: input.body,
       featuredImagePublicId: imageId,
       featuredImageAlt: imageId ? (fm.featured_image_alt ?? null) : null,
+      standfirst: fm.standfirst ?? null,
+      leadCaption: imageId ? (fm.lead_caption ?? null) : null,
       categoryId: categoryId as string,
       authorId: authorId as string,
       isFeatured: fm.featured,
@@ -121,7 +148,15 @@ export async function importPost(input: ImportInput): Promise<Outcome> {
       tx,
     );
     summary.unshift(`${existing ? "updated" : "created"} ${slug} (${post.status})`);
-    return { post, summary, tags: tagsFor(post, existing?.categoryId) };
+    return {
+      post,
+      summary,
+      tags: await tagsFor(post, tx, {
+        categoryId: existing?.categoryId,
+        authorId: existing?.authorId,
+        terms: previousTerms,
+      }),
+    };
   });
 }
 
@@ -148,7 +183,7 @@ export async function publishPost(slug: string, at?: Date, now = new Date()): Pr
       publishedAt.getTime() > now.getTime()
         ? `scheduled for ${publishedAt.toISOString()}`
         : "published now";
-    return { post: updated, summary: [`${slug}: ${when}`], tags: tagsFor(updated) };
+    return { post: updated, summary: [`${slug}: ${when}`], tags: await tagsFor(updated, tx) };
   });
 }
 
@@ -165,7 +200,11 @@ async function transition(
       throw new ConflictError(`"${slug}" is ${post.status}; cannot ${label}.`);
     }
     const updated = await updatePost(post.id, { status: to }, tx);
-    return { post: updated, summary: [`${slug}: ${post.status} → ${to}`], tags: tagsFor(updated) };
+    return {
+      post: updated,
+      summary: [`${slug}: ${post.status} → ${to}`],
+      tags: await tagsFor(updated, tx),
+    };
   });
 }
 
@@ -185,7 +224,7 @@ export async function setFeatured(slug: string, featured: boolean): Promise<Outc
     return {
       post: updated,
       summary: [`${slug}: featured ${featured ? "on" : "off"}`],
-      tags: tagsFor(updated),
+      tags: await tagsFor(updated, tx),
     };
   });
 }

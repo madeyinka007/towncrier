@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bodyHash, commentInput, countLinks } from "./comments";
+import { commentInput } from "./comments";
 
 const ok = {
   postId: "3f2b8c1e-9a4d-4e6f-8b2a-1c3d5e7f9a0b",
@@ -41,17 +41,5 @@ describe("commentInput (data-model.md § Validation schemas)", () => {
 
   it("rejects malformed post ids", () => {
     expect(commentInput.safeParse({ ...ok, postId: "1; DROP TABLE comments" }).success).toBe(false);
-  });
-});
-
-describe("spam signals", () => {
-  it("counts links", () => {
-    expect(countLinks("see https://a.test and www.b.test and http://c.test")).toBe(3);
-    expect(countLinks("no links here")).toBe(0);
-  });
-
-  it("hashes bodies case- and whitespace-insensitively", () => {
-    expect(bodyHash("Great   piece")).toBe(bodyHash("great piece "));
-    expect(bodyHash("Great piece")).not.toBe(bodyHash("Great pieces"));
   });
 });

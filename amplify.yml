@@ -1,0 +1,23 @@
+# AWS Amplify Hosting build (constitution v3 §13.4). Automatic builds are OFF on every branch:
+# only .github/workflows/deploy.yml starts jobs, after migrations have run.
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 24 && nvm use 24 && node --version
+        - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+    build:
+      commands:
+        # Server variables → .env.production for the SSR runtime (§11.5 exception; never printed).
+        - node scripts/deploy/write-amplify-env.mjs
+        # Amplify packages .next itself; the standalone copy is only for the Docker image.
+        - NEXT_OUTPUT=default npm run build
+  artifacts:
+    baseDirectory: .next
+    files:
+      - "**/*"
+  cache:
+    paths:
+      - .next/cache/**/*
+      - .npm/**/*

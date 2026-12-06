@@ -2,7 +2,9 @@ import createMDX from "@next/mdx";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  // Standalone output feeds the Docker image (§13.1). Amplify packages `.next` itself, so its
+  // build sets NEXT_OUTPUT=default (amplify.yml).
+  output: process.env.NEXT_OUTPUT === "default" ? undefined : "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

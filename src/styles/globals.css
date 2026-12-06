@@ -291,6 +291,64 @@
   }
 }
 
+/*
+ * "Just in" ticker (feature 002 FR-006, research.md R-30): a CSS-only marquee over a duplicated
+ * list. It pauses on hover and keyboard focus; under reduced motion it stops and the window
+ * scrolls horizontally instead.
+ */
+@keyframes ticker-run {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@layer components {
+  /* Edge fades are static overlays, not a mask: a mask over a moving track repaints on the main
+     thread every frame (Lighthouse TBT). */
+  .ticker-window {
+    position: relative;
+  }
+  .ticker-window::before,
+  .ticker-window::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    z-index: 1;
+    width: var(--space-24);
+    pointer-events: none;
+  }
+  .ticker-window::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--color-surface), transparent);
+  }
+  .ticker-window::after {
+    right: 0;
+    width: var(--space-40);
+    background: linear-gradient(270deg, var(--color-surface), transparent);
+  }
+  .ticker-track {
+    animation: ticker-run 45s linear infinite;
+    will-change: transform;
+  }
+  .ticker-window:hover .ticker-track,
+  .ticker-window:focus-within .ticker-track {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-window {
+      overflow-x: auto;
+    }
+    .ticker-track {
+      animation: none !important;
+    }
+    .ticker-copy {
+      display: none;
+    }
+  }
+}
+
 /* All non-essential motion off under reduced motion (constitution §5.6). */
 @media (prefers-reduced-motion: reduce) {
   *,

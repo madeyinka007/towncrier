@@ -8,6 +8,8 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  smallint,
+  type AnyPgColumn,
   text,
   timestamp,
   uuid,
@@ -24,12 +26,19 @@ export const authors = pgTable(
     slug: slug(),
     bio: varchar("bio", { length: 500 }),
     avatarPublicId: varchar("avatar_public_id", { length: 255 }),
+    /** e.g. "City reporter" (feature 002 data-model.md § authors). */
+    role: varchar("role", { length: 60 }),
+    joinedYear: smallint("joined_year"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     check("authors_slug_format", slugCheck("slug")),
     check("authors_name_length", sql`char_length(${t.name}) >= 1`),
+    check(
+      "authors_joined_year_range",
+      sql`${t.joinedYear} IS NULL OR ${t.joinedYear} BETWEEN 1900 AND 2100`,
+    ),
   ],
 );
 
@@ -71,6 +80,13 @@ export const topics = pgTable(
     slug: slug(),
     description: varchar("description", { length: 300 }),
     isFeatured: boolean("is_featured").notNull().default(false),
+    /**
+     * Editor-chosen "Key stories" item; used only while that post is published and in the topic,
+     * otherwise the topic page falls back to its newest post (feature 002 data-model.md § topics).
+     */
+    keyPostId: uuid("key_post_id").references((): AnyPgColumn => posts.id, {
+      onDelete: "set null",
+    }),
   },
   () => [check("topics_slug_format", slugCheck("slug"))],
 );
@@ -91,6 +107,10 @@ export const posts = pgTable(
     bodyMarkdown: text("body_markdown").notNull(),
     featuredImagePublicId: varchar("featured_image_public_id", { length: 255 }),
     featuredImageAlt: varchar("featured_image_alt", { length: 250 }),
+    /** Shown under the headline; falls back to `excerpt` (feature 002 FR-012). */
+    standfirst: varchar("standfirst", { length: 300 }),
+    /** Lead-photo caption; only valid when a featured image is set. */
+    leadCaption: varchar("lead_caption", { length: 250 }),
     categoryId: uuid("category_id")
       .notNull()
       .references(() => categories.id, { onDelete: "restrict" }),
@@ -123,6 +143,10 @@ export const posts = pgTable(
       sql`${t.status} NOT IN ('published', 'scheduled') OR ${t.publishedAt} IS NOT NULL`,
     ),
     check(
+      "posts_lead_caption_needs_image",
+      sql`${t.leadCaption} IS NULL OR ${t.featuredImagePublicId} IS NOT NULL`,
+    ),
+    check(
       "posts_counters_non_negative",
       sql`${t.likeCount} >= 0 AND ${t.viewCount} >= 0 AND ${t.commentCount} >= 0`,
     ),
@@ -132,7 +156,10 @@ export const posts = pgTable(
       .on(t.isFeatured, t.publishedAt.desc())
       .where(sql`${t.status} = 'published'`),
     index("posts_search_vector_idx").using("gin", t.searchVector),
-    index("posts_author_idx").on(t.authorId),
+    index("posts_author_status_published_idx").on(t.authorId, t.status, t.publishedAt.desc()),
+    index("posts_view_count_idx")
+      .on(t.viewCount.desc())
+      .where(sql`${t.status} = 'published'`),
   ],
 );
 
@@ -146,7 +173,10 @@ export const postTags = pgTable(
       .notNull()
       .references(() => tags.id, { onDelete: "cascade" }),
   },
-  (t) => [primaryKey({ columns: [t.postId, t.tagId] }), index("post_tags_tag_idx").on(t.tagId)],
+  (t) => [
+    primaryKey({ columns: [t.postId, t.tagId] }),
+    index("post_tags_tag_idx").on(t.tagId, t.postId),
+  ],
 );
 
 export const postTopics = pgTable(
@@ -161,7 +191,7 @@ export const postTopics = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.postId, t.topicId] }),
-    index("post_topics_topic_idx").on(t.topicId),
+    index("post_topics_topic_idx").on(t.topicId, t.postId),
   ],
 );
 

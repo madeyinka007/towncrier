@@ -89,6 +89,13 @@ const clampLimit = (limit: number) => Math.max(1, Math.min(MAX_PAGE_SIZE, Math.f
 
 export type PostDetail = PostSummary & {
   categoryId: string;
+  authorId: string;
+  authorBio: string | null;
+  authorRole: string | null;
+  authorAvatarPublicId: string | null;
+  /** Feature 002: shown under the headline (falls back to the excerpt) and as the photo caption. */
+  standfirst: string | null;
+  leadCaption: string | null;
   bodyMarkdown: string;
   seoTitle: string | null;
   seoDescription: string | null;
@@ -101,6 +108,12 @@ export async function findPublicPostBySlug(slug: string): Promise<PostDetail | n
     .select({
       ...summaryColumns,
       categoryId: posts.categoryId,
+      authorId: posts.authorId,
+      authorBio: authors.bio,
+      authorRole: authors.role,
+      authorAvatarPublicId: authors.avatarPublicId,
+      standfirst: posts.standfirst,
+      leadCaption: posts.leadCaption,
       bodyMarkdown: posts.bodyMarkdown,
       seoTitle: posts.seoTitle,
       seoDescription: posts.seoDescription,
@@ -121,7 +134,7 @@ export async function getPublicPostBySlug(slug: string): Promise<PostDetail | nu
   cacheTag("posts");
   const post = await findPublicPostBySlug(slug);
   if (post) {
-    cacheTag(`post:${post.id}`, `category:${post.categoryId}`);
+    cacheTag(`post:${post.id}`, `category:${post.categoryId}`, `author:${post.authorId}`);
   } else {
     // Never pin a miss: a scheduled post must render as soon as its time passes (§7.2).
     cacheLife("seconds");
@@ -272,6 +285,7 @@ export async function countPostsByCategory(categoryId: string): Promise<number> 
 export async function findTrendingPosts(
   limit: number,
   now: Date = new Date(),
+  filter?: SQL,
 ): Promise<PostSummary[]> {
   const since = new Date(now.getTime() - 7 * 86_400_000).toISOString().slice(0, 10);
   const views = db
@@ -286,7 +300,7 @@ export async function findTrendingPosts(
     .innerJoin(views, eq(views.postId, posts.id))
     .innerJoin(categories, eq(categories.id, posts.categoryId))
     .innerJoin(authors, eq(authors.id, posts.authorId))
-    .where(publishedPostsWhere())
+    .where(filter ? and(publishedPostsWhere(), filter) : publishedPostsWhere())
     .orderBy(desc(views.views), desc(posts.publishedAt))
     .limit(clampLimit(limit));
 }
@@ -378,4 +392,174 @@ export async function getPublicPostCount() {
 
 export function publicSummaryQuery(where?: SQL) {
   return summaryQuery().where(where ? and(publishedPostsWhere(), where) : publishedPostsWhere());
+}
+
+// ---------------------------------------------------------------------------------------------
+// Generic paginated listings (feature 002: category, topic, tag, author; research.md R-29)
+// ---------------------------------------------------------------------------------------------
+
+export type ListingOrder = "newest" | "most-read" | "oldest";
+
+const orderFor = (sort: ListingOrder) => {
+  switch (sort) {
+    // "Most read" as a sort option orders by all-time views (research.md R-29).
+    case "most-read":
+      return [desc(posts.viewCount), desc(posts.publishedAt), desc(posts.id)];
+    case "oldest":
+      return [sql`${posts.publishedAt} asc`, sql`${posts.id} asc`];
+    default:
+      return [desc(posts.publishedAt), desc(posts.id)];
+  }
+};
+
+/** One page of public posts matching `where`, in the given order (pagination is stable by id). */
+export async function findPublicPostsPage(input: {
+  where?: SQL;
+  sort?: ListingOrder;
+  page: number;
+  pageSize: number;
+}): Promise<PostSummary[]> {
+  const size = clampLimit(input.pageSize);
+  return publicSummaryQuery(input.where)
+    .orderBy(...orderFor(input.sort ?? "newest"))
+    .limit(size)
+    .offset((Math.max(1, input.page) - 1) * size);
+}
+
+export async function countPublicPostsWhere(where?: SQL): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(posts)
+    .where(where ? and(publishedPostsWhere(), where) : publishedPostsWhere());
+  return row?.total ?? 0;
+}
+
+/** Post ids in a topic or with a tag, for use as a `where` filter. */
+export const inTopic = (topicId: string): SQL =>
+  inArray(
+    posts.id,
+    db.select({ id: postTopics.postId }).from(postTopics).where(eq(postTopics.topicId, topicId)),
+  );
+
+export const withTag = (tagId: string): SQL =>
+  inArray(
+    posts.id,
+    db.select({ id: postTags.postId }).from(postTags).where(eq(postTags.tagId, tagId)),
+  );
+
+export const inCategory = (categoryId: string): SQL => eq(posts.categoryId, categoryId);
+export const byAuthor = (authorId: string): SQL => eq(posts.authorId, authorId);
+
+// Cached listing pages (feature 002). Sort and filter values are validated by the caller
+// (src/server/services/listing.ts); page sizes come from src/server/services/page-sizes.ts.
+
+export async function listCategoryPage(
+  categoryId: string,
+  sort: ListingOrder,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `category:${categoryId}`);
+  return findPublicPostsPage({ where: inCategory(categoryId), sort, page, pageSize });
+}
+
+export async function listTopicPage(
+  topicId: string,
+  sort: ListingOrder,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `topic:${topicId}`);
+  return findPublicPostsPage({ where: inTopic(topicId), sort, page, pageSize });
+}
+
+export async function listTagPage(
+  tagId: string,
+  sort: ListingOrder,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `tag:${tagId}`);
+  return findPublicPostsPage({ where: withTag(tagId), sort, page, pageSize });
+}
+
+/** An author's posts, optionally limited to one category (the author page filter). */
+export async function listAuthorPage(
+  authorId: string,
+  categoryId: string | null,
+  page: number,
+  pageSize: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `author:${authorId}`);
+  const where = categoryId ? and(byAuthor(authorId), inCategory(categoryId)) : byAuthor(authorId);
+  const [items, total] = await Promise.all([
+    findPublicPostsPage({ where, page, pageSize }),
+    countPublicPostsWhere(where),
+  ]);
+  return { items, total };
+}
+
+/** "Most read" lists: the 7-day view ranking, optionally within a category or by an author. */
+export async function listTrendingWithin(
+  scope: { categoryId?: string; authorId?: string },
+  limit: number,
+) {
+  "use cache";
+  cacheLife("trending");
+  cacheTag("trending", "posts");
+  const filter = scope.categoryId
+    ? inCategory(scope.categoryId)
+    : scope.authorId
+      ? byAuthor(scope.authorId)
+      : undefined;
+  return findTrendingPosts(limit, new Date(), filter);
+}
+
+/** The newest public posts in a category (category page hero tiles). */
+export async function listNewestInCategory(categoryId: string, limit: number) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `category:${categoryId}`);
+  return findPublicPostsPage({ where: inCategory(categoryId), page: 1, pageSize: limit });
+}
+
+/**
+ * "Key stories" for a topic page (FR-016, data-model.md § topics.key_post_id): the editor-chosen
+ * key story when it is public and still in the topic, otherwise the newest; then the next newest
+ * stories in the topic to fill `count`.
+ */
+export async function findTopicKeyStories(
+  topicId: string,
+  keyPostId: string | null,
+  count: number,
+): Promise<PostSummary[]> {
+  const newest = await findPublicPostsPage({
+    where: inTopic(topicId),
+    page: 1,
+    pageSize: count + 1,
+  });
+  if (keyPostId) {
+    const [key] = await publicSummaryQuery(and(eq(posts.id, keyPostId), inTopic(topicId))).limit(1);
+    if (key) return [key, ...newest.filter((p) => p.id !== key.id)].slice(0, count);
+  }
+  return newest.slice(0, count);
+}
+
+export async function listTopicKeyStories(
+  topicId: string,
+  keyPostId: string | null,
+  count: number,
+) {
+  "use cache";
+  cacheLife("editorial");
+  cacheTag("posts", `topic:${topicId}`);
+  return findTopicKeyStories(topicId, keyPostId, count);
 }

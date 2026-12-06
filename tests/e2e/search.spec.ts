@@ -31,11 +31,9 @@ test.describe("US3 — search, tags and topics", () => {
     ).toBeVisible();
   });
 
-  test("a tag pill on an article lists only articles with that tag", async ({ page }) => {
-    await page.goto(`/article/${SEED.businessLead}`);
-    const pill = page.locator('a[href="/search?tag=inflation"]').first();
-    await pill.click();
-    await expect(page).toHaveURL(/\/search\?tag=inflation$/);
+  test("tag search URLs keep working and list only articles with that tag", async ({ page }) => {
+    // Feature 002: pills now link to /tag/[slug]; the old /search?tag= URLs still work (noindex).
+    await page.goto("/search?tag=inflation");
     await expect(
       page.getByRole("heading", { level: 1, name: "Articles tagged Inflation" }),
     ).toBeVisible();

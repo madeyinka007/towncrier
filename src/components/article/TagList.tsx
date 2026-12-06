@@ -6,7 +6,7 @@ interface Term {
   slug: string;
 }
 
-/** Tag and topic pills under an article, linking to search (constitution §8.7). */
+/** Tag and topic pills under an article, linking to their pages (constitution §8.7 v2, FR-017). */
 export function TagList({ tags, topics }: { tags: Term[]; topics: Term[] }) {
   if (tags.length === 0 && topics.length === 0) return null;
   return (
@@ -17,7 +17,7 @@ export function TagList({ tags, topics }: { tags: Term[]; topics: Term[] }) {
           <ul className="m-0 flex list-none flex-wrap gap-8 p-0">
             {topics.map((t) => (
               <li key={t.id}>
-                <CategoryTag href={`/search?topic=${t.slug}`}>{t.name}</CategoryTag>
+                <CategoryTag href={`/topic/${t.slug}`}>{t.name}</CategoryTag>
               </li>
             ))}
           </ul>
@@ -29,7 +29,7 @@ export function TagList({ tags, topics }: { tags: Term[]; topics: Term[] }) {
           <ul className="m-0 flex list-none flex-wrap gap-8 p-0">
             {tags.map((t) => (
               <li key={t.id}>
-                <CategoryTag href={`/search?tag=${t.slug}`}>{t.name}</CategoryTag>
+                <CategoryTag href={`/tag/${t.slug}`}>{t.name}</CategoryTag>
               </li>
             ))}
           </ul>
