@@ -44,7 +44,12 @@ export default async function SearchPage({ searchParams }: Props) {
   // Always request-time: per-request nonce and visitor state, never a background prerender (R-02).
   await connection();
   const [raw, requestHeaders] = await Promise.all([searchParams, headers()]);
-  const ipHash = ipHashFrom(requestHeaders, env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+  const ipHash = ipHashFrom(
+    requestHeaders,
+    env.TRUSTED_PROXY_HEADER,
+    env.IP_HASH_SECRET,
+    env.TRUSTED_PROXY_HOPS,
+  );
   const outcome = await runSearch(raw, ipHash);
 
   return (

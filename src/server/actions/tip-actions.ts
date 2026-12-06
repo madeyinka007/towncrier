@@ -40,7 +40,12 @@ async function handle(form: FormData): Promise<TipNotice> {
   });
   if (!parsed.success) return "invalid";
   try {
-    const ipHash = ipHashFrom(await headers(), env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+    const ipHash = ipHashFrom(
+      await headers(),
+      env.TRUSTED_PROXY_HEADER,
+      env.IP_HASH_SECRET,
+      env.TRUSTED_PROXY_HOPS,
+    );
     await assertWithinLimit("tip", ipHash);
     await submitTip(parsed.data, { ipHash, signingSecret: env.FORM_SIGNING_SECRET });
     return "sent";

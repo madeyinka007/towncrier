@@ -85,7 +85,12 @@ async function handleSubmit(_prev: CommentFormState, form: FormData): Promise<Co
     };
   }
   try {
-    const ipHash = ipHashFrom(await headers(), env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+    const ipHash = ipHashFrom(
+      await headers(),
+      env.TRUSTED_PROXY_HEADER,
+      env.IP_HASH_SECRET,
+      env.TRUSTED_PROXY_HOPS,
+    );
     await assertWithinLimit("comment", ipHash);
     await assertWithinLimit("comment_daily", ipHash);
     const data = await submit(parsed.data, { ipHash, signingSecret: env.FORM_SIGNING_SECRET });

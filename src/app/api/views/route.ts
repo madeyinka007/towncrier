@@ -28,7 +28,12 @@ export async function POST(request: Request): Promise<Response> {
   if (!parsed.success) return new Response(null, { status: 400 });
   const visitorId = (await cookies()).get(VISITOR_COOKIE)?.value;
   if (!isValidVisitorId(visitorId)) return new Response(null, { status: 204 });
-  const ipHash = ipHashFrom(request.headers, env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+  const ipHash = ipHashFrom(
+    request.headers,
+    env.TRUSTED_PROXY_HEADER,
+    env.IP_HASH_SECRET,
+    env.TRUSTED_PROXY_HOPS,
+  );
   if (!(await isWithinLimit("view", ipHash))) return new Response(null, { status: 429 });
   await recordView(parsed.data.postId, visitorId, request.headers.get("user-agent"));
   return new Response(null, { status: 204 });

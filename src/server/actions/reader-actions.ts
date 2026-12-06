@@ -30,7 +30,12 @@ const uuid = z.uuid();
 
 async function withinAccountLimit(accountId: string): Promise<boolean> {
   // Keys combine the action, the IP hash and the account (constitution §11.4).
-  const ipHash = ipHashFrom(await headers(), env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+  const ipHash = ipHashFrom(
+    await headers(),
+    env.TRUSTED_PROXY_HEADER,
+    env.IP_HASH_SECRET,
+    env.TRUSTED_PROXY_HOPS,
+  );
   return isWithinLimit("account_write", `${ipHash}:${accountId}`);
 }
 

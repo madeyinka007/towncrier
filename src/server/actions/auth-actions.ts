@@ -48,7 +48,12 @@ export async function requestSignInLinkAction(form: FormData): Promise<void> {
   if (!email.success || text(form, "website") !== "") {
     redirect(signInUrl({ error: "email", next, intent: rawIntent || null }));
   }
-  const ipHash = ipHashFrom(await headers(), env.TRUSTED_PROXY_HEADER, env.IP_HASH_SECRET);
+  const ipHash = ipHashFrom(
+    await headers(),
+    env.TRUSTED_PROXY_HEADER,
+    env.IP_HASH_SECRET,
+    env.TRUSTED_PROXY_HOPS,
+  );
   if (!(await isWithinLimit("sign_in_ip", ipHash))) {
     redirect(signInUrl({ error: "rate", next, intent: rawIntent || null }));
   }

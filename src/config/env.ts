@@ -29,6 +29,8 @@ export const serverEnvSchema = z
       .string()
       .min(1)
       .transform((h) => h.toLowerCase()),
+    /** 0 = left-most entry; N ≥ 1 = Nth entry from the right of an appended chain (§11.4). */
+    TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     CLOUDINARY_API_KEY: z.string().min(1),
     CLOUDINARY_API_SECRET: z.string().min(1),
     NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string().min(1),
