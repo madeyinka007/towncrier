@@ -3,8 +3,10 @@
  *
  * Amplify does not pass environment variables to the Next.js SSR runtime, so the server
  * variables set on the Amplify branch are written to `.env.production`, which `next start`
- * loads at runtime. Only the allowlisted keys below are written: never MIGRATION_DATABASE_URL
- * (the app has no DDL rights, §11.7) and never NEXT_PUBLIC_* (inlined by `next build` already).
+ * loads at runtime. Only the allowlisted keys below are written, never MIGRATION_DATABASE_URL
+ * (the app has no DDL rights, §11.7). The NEXT_PUBLIC_* keys in serverEnvSchema are included:
+ * `next build` inlines only literal `process.env.NEXT_PUBLIC_X` reads, but src/config/env.ts
+ * validates the whole `process.env` at startup, so they must exist at runtime too.
  * Values are never printed. GIT_SHA comes from Amplify's AWS_COMMIT_ID so /api/health reports
  * the deployed commit.
  */
@@ -13,6 +15,8 @@ import { writeFileSync } from "node:fs";
 /** Keep in sync with serverEnvSchema (checked by write-amplify-env.test.ts). */
 export const SERVER_ENV_KEYS = [
   "SITE_ENV",
+  "NEXT_PUBLIC_SITE_URL",
+  "NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME",
   "DATABASE_URL",
   "DB_POOL_MAX",
   "IP_HASH_SECRET",
