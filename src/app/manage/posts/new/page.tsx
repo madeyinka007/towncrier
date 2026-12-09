@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { PostForm } from "@/components/manage/PostForms";
 import { savePost } from "@/server/actions/manage/posts";
 import { listAuthorOptions, listCategoryOptions } from "@/server/queries/manage";
+import { uploadBodyImageAction } from "@/server/actions/manage/images";
+import { previewBodyAction } from "@/server/actions/manage/preview";
 import { requireManage } from "../../require-manage";
 
 export const metadata: Metadata = { title: "New post" };
@@ -15,7 +17,14 @@ export default async function NewPostPage() {
       <p className="type-body m-0 text-body">
         New posts are drafts. Publish from the post page once it has an image, alt text and a tag.
       </p>
-      <PostForm action={savePost} post={{}} categories={categories} authors={authors} />
+      <PostForm
+        action={savePost}
+        previewBody={previewBodyAction}
+        uploadImage={uploadBodyImageAction}
+        post={{}}
+        categories={categories}
+        authors={authors}
+      />
     </div>
   );
 }

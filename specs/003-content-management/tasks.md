@@ -434,3 +434,7 @@ T048 image-format tests  |  T049 env tests  |  T051 detectImageFormat  |  T052 e
 - Each story is a separate PR against `main` with green CI (§14.4).
 - The flag stays off by default. Merging a story never exposes `/manage` until an operator enables it per environment.
 - Commit after each task or logical group. Stop at any checkpoint to validate the story independently.
+
+## Follow-up (owner request, 2026-12-09)
+
+- [X] T075 [US2] Markdown editor for the post body in src/components/manage/MarkdownEditor.tsx: formatting toolbar (bold, italic, H2, H3, link, lists, quote, code) with Ctrl/⌘ B, I, K shortcuts; inline image upload to the image library (reuses `uploadBodyImageAction` and the >4 MB shrink); Preview rendered by the server with the article pipeline (src/server/actions/manage/preview.tsx). Bodies stay Markdown (constitution §7.3); no new dependencies (Principle X). E2E in tests/e2e/manage.spec.ts "post body editor"

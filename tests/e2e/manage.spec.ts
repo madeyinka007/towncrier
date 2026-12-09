@@ -392,3 +392,63 @@ test.describe("US4 image uploads", () => {
     await expect(page.locator("figure img[alt='A chart of council spending']")).toBeAttached();
   });
 });
+
+test.describe("post body editor", () => {
+  test("toolbar formats the selection, shortcuts work, and Preview renders it as readers see it", async ({
+    page,
+  }) => {
+    await page.goto("/manage/posts/new");
+    const body = page.getByLabel("Body (Markdown)");
+    await body.fill("Council budget");
+    await body.selectText();
+    await page
+      .getByRole("toolbar", { name: "Formatting" })
+      .getByRole("button", { name: "Heading", exact: true })
+      .click();
+    await expect(body).toHaveValue("## Council budget");
+
+    // macOS End scrolls without moving the caret, so place it explicitly.
+    await body.evaluate((el: HTMLTextAreaElement) =>
+      el.setSelectionRange(el.value.length, el.value.length),
+    );
+    await body.pressSequentially("\n\nSpending rose sharply");
+    await body.evaluate((el: HTMLTextAreaElement) => {
+      const start = el.value.indexOf("sharply");
+      el.setSelectionRange(start, start + "sharply".length);
+    });
+    await body.press(process.platform === "darwin" ? "Meta+b" : "Control+b");
+    await expect(body).toHaveValue("## Council budget\n\nSpending rose **sharply**");
+
+    await page.getByRole("button", { name: "Preview" }).click();
+    await expect(body).toBeHidden();
+    const preview = page.locator(".article-content");
+    await expect(preview.getByRole("heading", { level: 2, name: "Council budget" })).toBeVisible();
+    await expect(preview.locator("strong")).toHaveText("sharply");
+    await page.getByRole("button", { name: "Write" }).click();
+    await expect(body).toBeVisible();
+  });
+
+  test("Image uploads to the library and inserts the snippet at the cursor", async ({ page }) => {
+    await page.goto("/manage/posts/new");
+    const body = page.getByLabel("Body (Markdown)");
+    await body.fill("Before the chart.");
+    await body.evaluate((el: HTMLTextAreaElement) =>
+      el.setSelectionRange(el.value.length, el.value.length),
+    );
+    await page
+      .getByRole("toolbar", { name: "Formatting" })
+      .getByRole("button", { name: "Image" })
+      .click();
+    const panel = page.getByRole("group", { name: "Insert an image" });
+    const other = Buffer.concat([PNG, Buffer.from(`-editor-${Date.now()}`)]);
+    await panel
+      .getByLabel("Image file")
+      .setInputFiles({ name: "chart.png", mimeType: "image/png", buffer: other });
+    await panel.getByLabel("Alt text").fill("Spending by department");
+    await panel.getByRole("button", { name: "Upload and insert" }).click();
+    await expect(body).toHaveValue(
+      /^Before the chart\.\n\n!\[Spending by department\]\(cloudinary:towncrier\/[a-z]+\/[^)]+\)\n\n$/,
+    );
+    await expect(panel).toHaveCount(0);
+  });
+});

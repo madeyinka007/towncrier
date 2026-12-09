@@ -9,11 +9,11 @@ import { Field, useManageFormState } from "./ActionForm";
  * Cloudinary. A file over 4 MB is shrunk here first (long edge ≤ 3200 px) because the host caps
  * request size; public pages never show images wider than 1600 px.
  */
-const SHRINK_OVER_BYTES = 4 * 1024 * 1024;
+export const SHRINK_OVER_BYTES = 4 * 1024 * 1024;
 const MAX_EDGE = 3200;
 const ACCEPT = "image/jpeg,image/png,image/webp,image/avif";
 
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
   const width = Math.round(bitmap.width * scale);

@@ -14,6 +14,8 @@ import {
   unpublishPostAction,
 } from "@/server/actions/manage/posts";
 import { getManagePost, listAuthorOptions, listCategoryOptions } from "@/server/queries/manage";
+import { uploadBodyImageAction } from "@/server/actions/manage/images";
+import { previewBodyAction } from "@/server/actions/manage/preview";
 import { requireManage } from "../../require-manage";
 
 export const metadata: Metadata = { title: "Edit post" };
@@ -67,6 +69,8 @@ export default async function EditPostPage({ params, searchParams }: Props) {
           </Link>
         </p>
         <PostForm
+          previewBody={previewBodyAction}
+          uploadImage={uploadBodyImageAction}
           action={savePost}
           categories={categories}
           authors={authors}

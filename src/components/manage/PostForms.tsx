@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Field, ManageForm, Select, SubmitButton, type ManageActionState } from "./ActionForm";
 import { ImageField } from "./ImageField";
+import { MarkdownEditor } from "./MarkdownEditor";
 
 type Action = (state: ManageActionState, form: FormData) => Promise<ManageActionState>;
 type Option = { value: string; label: string };
@@ -31,8 +32,14 @@ export function PostForm({
   post,
   categories,
   authors,
+  previewBody,
+  uploadImage,
 }: {
   action: Action;
+  /** Server-rendered body preview (src/server/actions/manage/preview.tsx). */
+  previewBody: Parameters<typeof MarkdownEditor>[0]["preview"];
+  /** Body-image upload (src/server/actions/manage/images.ts). */
+  uploadImage: Action;
   post: PostFormValues;
   categories: Option[];
   authors: Option[];
@@ -68,14 +75,14 @@ export function PostForm({
         multiline
         rows={2}
       />
-      <Field
+      <MarkdownEditor
         name="body"
         label="Body (Markdown)"
         initial={post.body}
         required
-        multiline
-        rows={18}
-        hint="Images: upload on the Images page and paste the snippet it gives you."
+        hint="Formatting is Markdown; Preview shows it as readers will see it."
+        preview={previewBody}
+        upload={uploadImage}
       />
       <Select
         name="category"
