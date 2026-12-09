@@ -27,13 +27,13 @@ test.describe("US1 — read an article", () => {
     await expect(article.locator('a[href^="/search?tag="]')).toHaveCount(0);
   });
 
-  test("US2 — the redesigned layout: standfirst, linked byline, caption, author box, sidebar", async ({
+  test("US2 — the redesigned layout: excerpt under the headline, linked byline, caption, author box, sidebar", async ({
     page,
   }) => {
     await page.goto(url(SEED.published));
     const article = page.locator("main article").first();
-    // Scenario 2: the seed gives this story a standfirst, shown under the headline.
-    await expect(article.locator("header p")).toContainText("at a glance");
+    // The excerpt sits under the headline (the standfirst was removed, 2026-12-09).
+    await expect(article.locator("header p")).toContainText("what you need to know");
     const authorLink = article.locator("#byline").getByRole("link", { name: /Amara Okafor/i });
     await expect(authorLink).toHaveAttribute("href", "/author/amara-okafor");
     await expect(article.locator(":scope > figure figcaption")).toContainText("Photo:");
@@ -41,21 +41,6 @@ test.describe("US1 — read an article", () => {
     const box = article.getByRole("region", { name: "About the author" });
     await box.getByRole("link", { name: /More from Amara/ }).click();
     await expect(page).toHaveURL(/\/author\/amara-okafor$/);
-  });
-
-  test("US2 — articles without a standfirst show the excerpt", async ({ page }) => {
-    const db = e2eDb();
-    let slug = "";
-    try {
-      const { rows } = await db.query(
-        "select slug, excerpt from posts where standfirst is null and status = 'published' and published_at <= now() limit 1",
-      );
-      slug = rows[0].slug;
-      await page.goto(url(slug));
-      await expect(page.locator("main article header p")).toHaveText(rows[0].excerpt);
-    } finally {
-      await db.end();
-    }
   });
 
   test("US2 — the sidebar has the newsletter, recent news and categories", async ({ page }) => {

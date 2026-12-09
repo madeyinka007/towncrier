@@ -164,7 +164,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
             />
             <CategoryTag href={`/category/${post.categorySlug}`}>{post.categoryName}</CategoryTag>
             <h1 className="type-article-title m-0 text-heading">{post.title}</h1>
-            <p className="type-body-lg m-0 text-body">{post.standfirst ?? post.excerpt}</p>
+            <p className="type-body-lg m-0 text-body">{post.excerpt}</p>
           </header>
           <div
             id="byline"

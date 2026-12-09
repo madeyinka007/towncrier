@@ -13,7 +13,6 @@ export interface PostFormValues {
   version?: string;
   title?: string;
   excerpt?: string;
-  standfirst?: string | null;
   body?: string;
   category?: string;
   author?: string;
@@ -64,14 +63,6 @@ export function PostForm({
         initial={post.excerpt}
         required
         maxLength={200}
-        multiline
-        rows={2}
-      />
-      <Field
-        name="standfirst"
-        label="Standfirst"
-        initial={post.standfirst}
-        maxLength={300}
         multiline
         rows={2}
       />

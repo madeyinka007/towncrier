@@ -79,7 +79,6 @@ export default async function EditPostPage({ params, searchParams }: Props) {
             version,
             title: post.title,
             excerpt: post.excerpt,
-            standfirst: post.standfirst,
             body: post.bodyMarkdown,
             category: post.categorySlug,
             author: post.authorSlug,

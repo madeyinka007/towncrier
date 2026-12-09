@@ -94,7 +94,6 @@ export type PostDetail = PostSummary & {
   authorRole: string | null;
   authorAvatarPublicId: string | null;
   /** Feature 002: shown under the headline (falls back to the excerpt) and as the photo caption. */
-  standfirst: string | null;
   leadCaption: string | null;
   bodyMarkdown: string;
   seoTitle: string | null;
@@ -112,7 +111,6 @@ export async function findPublicPostBySlug(slug: string): Promise<PostDetail | n
       authorBio: authors.bio,
       authorRole: authors.role,
       authorAvatarPublicId: authors.avatarPublicId,
-      standfirst: posts.standfirst,
       leadCaption: posts.leadCaption,
       bodyMarkdown: posts.bodyMarkdown,
       seoTitle: posts.seoTitle,
