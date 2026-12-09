@@ -8,6 +8,9 @@
  *     router, the bundler loader) — MEASURED and reported, not gated. Legacy `nomodule`
  *     polyfills are excluded (modern browsers never download them).
  *
+ * Feature 003 (constitution v4 §10.3): no public route may load the /manage client code. Its
+ * chunks are recognised by strings only that code contains (MANAGE_MARKERS).
+ *
  * Fetches each route from a running production server built from the same .next directory.
  * Usage: node scripts/ci/check-bundle-size.mjs [baseURL]   (default http://localhost:3000)
  */
@@ -37,12 +40,19 @@ const FRAMEWORK = new Set((manifest.rootMainFiles ?? []).map((f) => `/_next/${f}
 if (FRAMEWORK.size === 0)
   throw new Error("No rootMainFiles in .next/build-manifest.json; run `next build` first.");
 
+/** Text found only in src/components/manage (ActionForm, ImageField). */
+const MANAGE_MARKERS = ["This item changed since you opened it", "Shrinking the image for upload"];
+
 const cache = new Map();
-async function gzSize(src) {
+async function load(src) {
   if (!cache.has(src)) {
     const res = await fetch(new URL(src, BASE));
     if (!res.ok) throw new Error(`${src}: HTTP ${res.status}`);
-    cache.set(src, gzipSync(Buffer.from(await res.arrayBuffer()), { level: 9 }).length);
+    const body = Buffer.from(await res.arrayBuffer());
+    cache.set(src, {
+      size: gzipSync(body, { level: 9 }).length,
+      manage: MANAGE_MARKERS.some((m) => body.includes(m)),
+    });
   }
   return cache.get(src);
 }
@@ -62,10 +72,16 @@ for (const route of ROUTES) {
   ];
   let framework = 0;
   let app = 0;
+  const manageChunks = [];
   for (const s of scripts) {
-    const size = await gzSize(s);
+    const { size, manage } = await load(s);
     if (FRAMEWORK.has(s)) framework += size;
     else app += size;
+    if (manage) manageChunks.push(s);
+  }
+  if (manageChunks.length) {
+    console.error(`✖ ${route} loads /manage client code: ${manageChunks.join(", ")}`);
+    failed = true;
   }
   const ok = app <= APP_BUDGET;
   failed ||= !ok;

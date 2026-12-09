@@ -58,14 +58,14 @@ describe("proxy: management route (feature 003)", () => {
 
   it("rewrites every /manage request to the not-found page while the route is off", async () => {
     flags.manage = false;
-    for (const [path, method] of [
-      ["/manage", "GET"],
-      ["/manage/posts/new", "GET"],
-      ["/manage/posts/new", "POST"],
-    ] as const) {
-      const response = await proxy(request(path, method));
+    for (const path of ["/manage", "/manage/posts/new"]) {
+      const response = await proxy(request(path));
       expect(response.headers.get("x-middleware-rewrite"), path).toContain("/__not-found");
     }
+    // Server Action POSTs: a bare 404, never action dispatch.
+    const post = await proxy(request("/manage/posts/new", "POST"));
+    expect(post.status).toBe(404);
+    expect(post.headers.get("x-middleware-rewrite")).toBeNull();
   });
 
   it("allows blob: image previews on /manage only", () => {

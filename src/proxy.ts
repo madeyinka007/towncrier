@@ -170,6 +170,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const managePath = isManagePath(request.nextUrl.pathname);
   if (managePath && !manageRouteEnabled()) {
     // While the route is off it does not exist, for pages and Server Actions alike (R-01).
+    // A POST (Server Action) gets a bare 404: rewriting it would still reach action dispatch.
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
     const url = request.nextUrl.clone();
     url.pathname = NOT_FOUND_PATH;
     url.search = "";

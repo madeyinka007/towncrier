@@ -103,3 +103,19 @@ load.
 - **New step "Manage route E2E (feature 003, flag on, fake uploads)":** runs
   `tests/e2e/manage.spec.ts` against a build with `FEATURE_MANAGE_ROUTE=true
   IMAGE_UPLOAD_TRANSPORT=fake`.
+
+## Results (2026-12-09, local, production builds)
+
+| Check | Result |
+|---|---|
+| Q-01 Sections and navigation | ✅ Seed gives eight sections, nav Politics · Leadership · Policies · Opinion · Editorial; Branding hidden with posts intact (`seed-sections.test.ts`, `layout.spec.ts`) |
+| Q-02 Route off → 404 | ✅ Every `/manage` page and a Server Action POST answer 404, no change-log rows (`manage-off.spec.ts`). Found and fixed: a rewritten POST reached action dispatch and answered 409; the proxy now answers POSTs with a bare 404 |
+| Q-03 Production refuses the route | ✅ `env.test.ts` (flag and fake transport); deploy workflow checks the Amplify branch and app variables |
+| Q-04 Posts without a terminal | ✅ Create, publish, refused publish, two-tab conflict, schedule, unpublish, archive → 410, history (`manage.spec.ts`) |
+| Q-05 Sections, tags, authors | ✅ Navigation reorder, delete refused, new section, merge → 308, duplicate refused, comment approval (`manage.spec.ts`, `taxonomy.test.ts`, `term-redirects.test.ts`) |
+| Q-06 Uploads | ✅ with the fake transport: featured image, renamed text refused (values kept), 10.4 MB refused, body-image figure, orphan delete. Real Cloudinary: **pending on staging** |
+| Q-07 Staging upload size | ⏳ **Pending**: needs the route enabled on the Amplify `main` branch and a real 9 MB photo |
+| Q-08 Homepage | ✅ Lead/side cards, Trending order/ties/window/empty, Picture News 10/3/hidden, no "Highlights" (`homepage.test.ts`, `homepage-sections.test.ts`, `home.spec.ts`) |
+| Q-09 Public budgets | ✅ Every public route ≤ 23.0 KB app JS; no `/manage` code in any public route (`check-bundle-size.mjs`) |
+
+Full gate: Lighthouse CI (7 URLs × 3 runs) all assertions pass (LCP warnings only); lint, format, guards, typecheck, unit 392 (coverage 90.9% lines), integration 136, E2E with the route off 119 passed / 30 skipped (flag-on suites), manage E2E with the route on 15 passed.

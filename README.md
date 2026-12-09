@@ -46,7 +46,9 @@ E2E runs `db:setup` against the database in `.env` before starting. Set `E2E_SKI
 
 ## Editorial operations
 
-There is no web admin. Editors with database credentials run these scripts (contracts: [`operator-cli.md`](specs/001-news-publishing-site/contracts/operator-cli.md)). Every script validates its input and writes in a single transaction, so a failure writes nothing and exits non-zero. It prints a summary and then asks the running site (`NEXT_PUBLIC_SITE_URL`) to refresh its caches. If the site can't be reached, changes still appear within 15 minutes.
+**Feature 003:** where `FEATURE_MANAGE_ROUTE=true` (local and staging, never production), editors can do most of this in the browser at `/manage`. It has no sign-in, so read [Management route](docs/operations.md#management-route-feature-003-constitution-v4-71) before turning it on. The scripts below keep working and share its rules.
+
+Editors with database credentials run these scripts (contracts: [`operator-cli.md`](specs/001-news-publishing-site/contracts/operator-cli.md)). Every script validates its input and writes in a single transaction, so a failure writes nothing and exits non-zero. It prints a summary and then asks the running site (`NEXT_PUBLIC_SITE_URL`) to refresh its caches. If the site can't be reached, changes still appear within 15 minutes.
 
 ### Writing and publishing
 
@@ -93,6 +95,7 @@ npm run tag:upsert      -- --name "Inflation"
 npm run topic:upsert    -- --name "Elections 2027" --featured --description "…" [--key-story <post-slug|none>]
 npm run author:upsert   -- --name "Amara Okafor" --bio "…" [--avatar ./face.jpg] [--role "City reporter"] [--joined 2019]
 npm run settings:set    -- --community-category <slug|none>   # homepage Community block
+npm run settings:set    -- --picture-news-category <slug|none> # homepage Picture News block
 ```
 
 ### Comments, newsletter and maintenance

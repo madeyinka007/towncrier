@@ -334,8 +334,8 @@ description: "Task list for feature 003: content management route, new categorie
 
 ## Phase 10: Polish & Cross-Cutting Concerns
 
-- [ ] T070 [P] In scripts/ci/check-bundle-size.mjs, fail if any public route's first-load chunks include a module from src/app/manage or src/components/manage (SC-007, research R-14)
-- [ ] T071 [P] Add to docs/operations.md a new "Management route (feature 003)" section covering:
+- [X] T070 [P] In scripts/ci/check-bundle-size.mjs, fail if any public route's first-load chunks include a module from src/app/manage or src/components/manage (SC-007, research R-14)
+- [X] T071 [P] Add to docs/operations.md a new "Management route (feature 003)" section covering:
   - enabling it on Amplify `main` (`FEATURE_MANAGE_ROUTE=true`, then **Run job**);
   - the recommended Amplify branch password;
   - the open-access risk;
@@ -345,8 +345,8 @@ description: "Task list for feature 003: content management route, new categorie
   - `settings:set --picture-news-category`.
 
   Also update README.md: content management, and the sections list
-- [ ] T072 [P] Make sure every `/manage` Server Action logs one `manage.<action>` line (entity, id, outcome, `ip_hash`) and never field values or Cloudinary responses, via src/lib/logger.ts (contracts/server-actions.md § Logging)
-- [ ] T073 Run the full gate locally: `npm run lint`, `format:check`, the CI guard scripts, `typecheck`, `test` with coverage, `test:integration`, a flag-off full E2E (including manage-off), a flag-on `manage.spec.ts` with `IMAGE_UPLOAD_TRANSPORT=fake`, the bundle check and Lighthouse. Fix anything that fails
+- [X] T072 [P] Make sure every `/manage` Server Action logs one `manage.<action>` line (entity, id, outcome, `ip_hash`) and never field values or Cloudinary responses, via src/lib/logger.ts (contracts/server-actions.md § Logging)
+- [X] T073 Run the full gate locally: `npm run lint`, `format:check`, the CI guard scripts, `typecheck`, `test` with coverage, `test:integration`, a flag-off full E2E (including manage-off), a flag-on `manage.spec.ts` with `IMAGE_UPLOAD_TRANSPORT=fake`, the bundle check and Lighthouse. Fix anything that fails
 - [ ] T074 Run quickstart.md Q-01 to Q-09 locally. On staging (route enabled on the Amplify `main` branch), run Q-04, Q-06 step 3 and Q-07 with a real 9 MB photo and real Cloudinary keys. Record the results in specs/003-content-management/quickstart.md
 
 ---
