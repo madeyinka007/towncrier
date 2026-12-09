@@ -1,44 +1,29 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 3.0.0 → 4.0.0
-Bump rationale: MAJOR. Feature 003 (specs/003-content-management) adds a web route for managing
-editorial content and uploading images. §7.1 ("no public HTTP endpoint that creates, edits,
-publishes or deletes editorial content") and the §1.3 exclusion of a web admin UI are redefined,
-which is backward-incompatible. The owner chose no sign-in for the route for now, so §15.1 (no
-editor or admin login) is unchanged; instead the route is off by default, never enabled in
-production, rate-limited and logged. The section list also changes (Branding removed; Opinion,
-Community, Editorial and Gallery added; five navigation sections).
+Version change: 4.0.0 → 5.0.0
+Bump rationale: MAJOR. The project owner chose to run the management route (§7.1) in production
+before it has editor sign-in (owner decision, 2026-12-09, "go with option 2 for now"). The v4
+rule "MUST NOT be enabled in production" and the matching CD rule (§14.5) are removed, which is
+backward-incompatible. §15.1 (no editor or admin login) is unchanged, so production /manage is
+open to anyone who can reach it; this is recorded as an accepted, temporary risk.
 
 Modified sections:
-  - §1.2 Pages: adds the management route `/manage/**` (not indexable, never in production).
-    Navigation categories: Politics, Leadership, Policies, Opinion, Editorial; other sections
-    Business, Community, Gallery.
-  - §1.3 Out of scope: a web admin panel or CMS UI stays out of scope except the §7.1 management
-    route; the excluded "Opinions" design block does not exclude an Opinion category.
-  - Principle IV: the management route may use plain layouts built from tokens.
-  - §6.2 Data model: adds `content_changes` (management change log).
-  - §6.6 Seed data: eight categories, five in navigation.
-  - §7.1 Content management: operator scripts plus the management route and its rules.
-  - §9.4 Robots: disallow `/manage`; never in the sitemap.
-  - §10.3 Budgets: the management route is exempt from public-page budgets but adds nothing to
-    public bundles.
-  - §11.3 CSRF: management mutations are Server Actions with the Origin/Host check.
-  - §11.6 Cloudinary: signed server-side uploads from the management route are allowed.
-  - §14.5 CD: the production deploy refuses a release with the management route enabled.
+  - §1.2 Pages: `/manage/**` no longer "never in production".
+  - §7.1 Content management: the route MAY be enabled in production by the operator; the
+    accepted risk and the remaining safeguards are stated; editor sign-in is the expected fix.
+  - §14.5 CD: the production deploy no longer refuses an enabled management route.
 
 Added sections: none. Removed sections: none.
 
 Templates requiring updates:
-  - .specify/templates/*                     ✅ no edit needed
-  - src/server/db/seed.ts                    ⚠ follow-up (feature 003): eight categories
-  - scripts/ci/check-category-literals.sh    ⚠ follow-up (feature 003): new seeded slugs
-  - scripts/ci/check-launch.sh               ⚠ follow-up (feature 003): refuse the route in production
-  - src/app/robots.ts                        ⚠ follow-up (feature 003): disallow /manage
-  - specs/003-content-management/spec.md     ✅ written against this version
+  - .specify/templates/*                          ✅ no edit needed
+  - src/config/env.ts (production refinement)     ⚠ follow-up: remove the refusal
+  - .github/workflows/deploy.yml (step 0 check)   ⚠ follow-up: remove the refusal
+  - docs/operations.md, specs/003-*               ⚠ follow-up: describe production use and risk
 
-Deferred TODOs: editor sign-in for the management route (needs a §15.1 amendment) before it can
-be used in production.
+Deferred TODOs: editor sign-in for the management route (needs a §15.1 amendment). Until then,
+production content can be changed by anyone who finds /manage.
 -->
 
 # Towncrier Constitution
@@ -85,7 +70,7 @@ without architectural rewrites.
 | Sign-in | `/sign-in` | No (`noindex, nofollow`) |
 | Reader account (saved articles, following, settings) | `/account/**` | No (`noindex, nofollow`) |
 | Search results | `/search?q=…` | No (`noindex, follow`) |
-| Content management (§7.1) | `/manage/**` (only where enabled; never in production) | No (`noindex, nofollow`) |
+| Content management (§7.1) | `/manage/**` (only where enabled) | No (`noindex, nofollow`) |
 | XML sitemap | `/sitemap.xml` | n/a (machine-readable) |
 | Robots file | `/robots.txt` | n/a (machine-readable) |
 
@@ -685,9 +670,10 @@ image to Cloudinary, moderate comments.
 
 - It is off unless the server flag `FEATURE_MANAGE_ROUTE` is true for that environment. While
   off, every `/manage` page and action MUST answer 404 and change nothing.
-- It MUST NOT be enabled in production. The production deploy MUST refuse a release whose
-  production configuration enables it. It has no sign-in (owner decision, 2026-12-09); adding
-  one requires amending §15.1 first.
+- It MAY be enabled in production (owner decision, 2026-12-09). It has no sign-in, so while it
+  is enabled anyone who can reach it can create, change, publish and delete content and upload
+  images; the owner accepts this risk until editor sign-in exists. Adding sign-in requires
+  amending §15.1 first. Operators SHOULD turn it off whenever it is not needed.
 - Changes are made only through Server Actions under `/manage`; no other HTTP endpoint may
   create, edit, publish or delete editorial content.
 - Every change MUST be rate-limited (§11.4), validated, run in a transaction, recorded in
@@ -1242,8 +1228,6 @@ Jobs (all required for merge):
   on staging, and requires manual approval through a GitHub Environment. The workflow then moves
   the Amplify `production` branch to that commit and runs the release order in §13.4.
 - Every deploy records the Git SHA in `/api/health` output (`"version"`).
-- The production deploy MUST fail while the production configuration enables the management
-  route (§7.1).
 
 ## 15. Architectural Constraints
 
@@ -1317,4 +1301,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 4.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-09
+**Version**: 5.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-09
