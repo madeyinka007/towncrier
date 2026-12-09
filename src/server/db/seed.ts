@@ -690,10 +690,8 @@ async function seedSampleContent(categoryIds: Map<string, string>) {
       bodyMarkdown: body,
       featuredImagePublicId: image,
       featuredImageAlt: `${sample.category} story image: ${sample.title}`.slice(0, 250),
-      standfirst:
-        index % 3 === 2
-          ? null
-          : `The ${sample.category.toLowerCase()} story at a glance: the decision, who it affects and what to watch for next.`,
+      // The standfirst is no longer used (owner request, 2026-12-09); clear older sample values.
+      standfirst: null,
       leadCaption:
         index % 2 === 0 ? `Sample photograph for “${sample.title}”. Photo: Cloudinary demo` : null,
       categoryId: categoryIds.get(sample.category) as string,
