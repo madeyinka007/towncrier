@@ -320,3 +320,13 @@ posts, refreshing every minute per instance is negligible.
 - Invalidating the proxy's snapshot from the action: the proxy may run in a separate module
   instance, so there is no reliable channel.
 - Dropping the snapshot: adds one query per page view.
+
+## R-16 Production use (constitution v5.0.0)
+
+**Decision**: The owner chose to run `/manage` in production before editor sign-in exists
+(2026-12-09). The R-02 guards are removed: the env refinement and the deploy-workflow check.
+`IMAGE_UPLOAD_TRANSPORT=fake` is still refused in production.
+
+**Accepted risk**: while the flag is on in production, anyone who reaches `/manage` can change
+live content. The remaining safeguards are off by default, same-origin writes, rate limits,
+stale-write refusal and the change log. Editor sign-in (a §15.1 amendment) is the deferred fix.

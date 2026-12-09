@@ -15,10 +15,10 @@ Navigation Menu
 * Branding
 
 Tech stack
-Container: Docker
-Frontend: nextjs
-Database: PostgreSQL / Drizzle ORM
-Uploads: Cloudinary
+* Container: Docker
+* Frontend: nextjs
+* Database: PostgreSQL / Drizzle ORM
+* Uploads: Cloudinary
 
 
 Features
@@ -29,6 +29,7 @@ Features
 * Comment
 * Newsletter Subscription
 * Tags and Topics
+* Reusable Components
 
 Design
 Design system: https://claude.ai/artifact/Y634tbYPWCLRkMc3yngwH2

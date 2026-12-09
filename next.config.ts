@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
 /**
  * Feature 003 (research.md R-09): image uploads on /manage go through Server Actions, so the body
  * limits rise to 11 MB (10 MB image + form overhead) — but only in builds where the management
- * route exists. Production never has the flag, so its public actions keep the 1 MB default.
+ * route is enabled; builds without it keep the 1 MB default for every Server Action.
  */
 const manageRoute = process.env.FEATURE_MANAGE_ROUTE === "true";
 
