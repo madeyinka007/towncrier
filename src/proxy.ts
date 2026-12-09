@@ -121,7 +121,7 @@ async function gate(request: NextRequest): Promise<NextResponse | null> {
   if (decision.kind === "redirect") {
     const url = request.nextUrl.clone();
     url.pathname = decision.location;
-    url.searchParams.delete("page");
+    if (!decision.keepQuery) url.searchParams.delete("page");
     return NextResponse.redirect(url, 308);
   }
   if (decision.kind === "gone") {

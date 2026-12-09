@@ -170,3 +170,111 @@ test.describe("US2 manage posts", () => {
     }
   });
 });
+
+test.describe("US3 manage sections, tags and comments", () => {
+  test("reorder the navigation and see it on the public site (Q-05 step 1)", async ({ page }) => {
+    await page.goto("/manage/categories");
+    const form = page.getByRole("form", { name: "Navigation order" });
+    const position = (name: string) => form.getByLabel(name, { exact: true });
+    // Swap Opinion (4) and Editorial (5), then swap back so other suites see the seed order.
+    await position("Opinion").fill("5");
+    await position("Editorial").fill("4");
+    await form.getByRole("button", { name: "Save order" }).click();
+    await expect(page).toHaveURL(/saved=1/);
+    await page.goto("/");
+    const nav = page
+      .getByRole("navigation", { name: "Primary" })
+      .locator('ul a[href^="/category/"]');
+    await expect(nav).toHaveText(["Politics", "Leadership", "Policies", "Editorial", "Opinion"]);
+    await page.goto("/manage/categories");
+    await position("Opinion").fill("4");
+    await position("Editorial").fill("5");
+    await form.getByRole("button", { name: "Save order" }).click();
+    await expect(page).toHaveURL(/saved=1/);
+  });
+
+  test("a section with posts cannot be deleted (Q-05 step 2)", async ({ page }) => {
+    await page.goto("/manage/categories");
+    await page.getByRole("table").getByRole("link", { name: "Politics", exact: true }).click();
+    const form = page.getByRole("form", { name: "Delete section" });
+    await form.getByLabel(/Type "delete"/).fill("delete");
+    await form.getByRole("button", { name: "Delete section" }).click();
+    await expect(form.getByRole("alert")).toContainText(/Move its \d+ posts/);
+    expect((await page.request.get("/category/politics")).status()).toBe(200);
+  });
+
+  test("a new section can be added to the navigation and deleted while empty", async ({ page }) => {
+    const name = `Zed ${Date.now().toString(36)}`;
+    await page.goto("/manage/categories/new");
+    const form = page.getByRole("form", { name: "Section details" });
+    await form.getByLabel(/^Name/).fill(name);
+    await form.getByRole("button", { name: "Create section" }).click();
+    await expect(page).toHaveURL(/\/manage\/categories\/[0-9a-f-]{36}\?saved=1$/);
+    const remove = page.getByRole("form", { name: "Delete section" });
+    await remove.getByLabel(/Type "delete"/).fill("delete");
+    await remove.getByRole("button", { name: "Delete section" }).click();
+    await expect(page).toHaveURL(/\/manage\/categories\?saved=1$/);
+    await expect(page.getByRole("link", { name })).toHaveCount(0);
+  });
+
+  test("merging a tag redirects its page and duplicates are refused (Q-05 steps 3–4)", async ({
+    page,
+  }) => {
+    const name = `Merge Me ${Date.now().toString(36)}`;
+    await page.goto("/manage/tags/new");
+    const form = page.getByRole("form", { name: "Tag details" });
+    await form.getByLabel(/^Name/).fill(name);
+    await form.getByRole("button", { name: "Create tag" }).click();
+    await expect(page).toHaveURL(/saved=1/);
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+    // A duplicate name in a different case is refused.
+    await page.goto("/manage/tags/new");
+    await form.getByLabel(/^Name/).fill(name.toUpperCase());
+    await form.getByRole("button", { name: "Create tag" }).click();
+    await expect(form.getByText("already exists").first()).toBeVisible();
+
+    await page.goto(`/manage/tags?q=${encodeURIComponent(name)}`);
+    await page.getByRole("link", { name }).click();
+    const merge = page.getByRole("form", { name: "Merge tag" });
+    await merge.getByLabel(/Merge into/).selectOption({ label: "Photography" });
+    await merge.getByLabel(/Type "merge"/).fill("merge");
+    await merge.getByRole("button", { name: "Merge" }).click();
+    await expect(page).toHaveURL(/saved=1/);
+    await expect
+      .poll(
+        async () => {
+          const r = await page.request.get(`/tag/${slug}`, { maxRedirects: 0 });
+          return `${r.status()} ${r.headers().location ?? ""}`;
+        },
+        { timeout: 30_000 },
+      )
+      .toMatch(/^308 .*\/tag\/photography$/);
+  });
+
+  test("approving a pending comment shows it on the article (FR-014)", async ({ page }) => {
+    const db = e2eDb();
+    const body = `A reader comment to approve ${Date.now()}`;
+    let slug = "";
+    try {
+      const post = await db.query(
+        "SELECT id, slug FROM posts WHERE status = 'published' AND published_at <= now() ORDER BY published_at DESC LIMIT 1",
+      );
+      slug = post.rows[0].slug;
+      await db.query(
+        `INSERT INTO comments (post_id, author_name, body, body_hash, status, ip_hash)
+         VALUES ($1, 'E2E Reader', $2, $3, 'pending', $4)`,
+        [post.rows[0].id, body, "c".repeat(64), "d".repeat(64)],
+      );
+    } finally {
+      await db.end();
+    }
+    await page.goto("/manage/comments");
+    const item = page.getByRole("listitem").filter({ hasText: body });
+    await item.getByRole("button", { name: "Approve" }).click();
+    await expect(page).toHaveURL(/\/manage\/comments\?status=pending&saved=1$/);
+    await expect(page.getByText(body)).toHaveCount(0);
+    await page.goto(`/article/${slug}`);
+    await expect(page.getByText(body)).toBeVisible();
+  });
+});

@@ -10,6 +10,7 @@ import {
   listTopicPublicCounts,
   type ArticleState,
 } from "@/server/queries/route-gate";
+import { listTermRedirects } from "@/server/queries/term-redirects";
 import { HOME_PINNED_COUNT, PAGE_SIZES } from "./page-sizes";
 
 /**
@@ -32,6 +33,8 @@ interface Snapshot {
   topics: Map<string, number>;
   tags: Map<string, number>;
   authors: Map<string, number>;
+  /** Feature 003: retired archive slugs per kind (research.md R-10). */
+  termRedirects: Map<string, string>;
   loadedAt: number;
 }
 
@@ -40,14 +43,16 @@ let inflight: Promise<Snapshot | null> | null = null;
 
 async function load(): Promise<Snapshot | null> {
   try {
-    const [articles, redirects, cats, topicCounts, tagCounts, authorCounts] = await Promise.all([
-      listArticleStates(),
-      listRedirects(),
-      listCategoryPublicCounts(),
-      listTopicPublicCounts(),
-      listTagPublicCounts(),
-      listAuthorPublicCounts(),
-    ]);
+    const [articles, redirects, cats, topicCounts, tagCounts, authorCounts, terms] =
+      await Promise.all([
+        listArticleStates(),
+        listRedirects(),
+        listCategoryPublicCounts(),
+        listTopicPublicCounts(),
+        listTagPublicCounts(),
+        listAuthorPublicCounts(),
+        listTermRedirects(),
+      ]);
     const toMap = (rows: Array<{ slug: string; publicCount: number }>) =>
       new Map(rows.map((c) => [c.slug, c.publicCount]));
     snapshot = {
@@ -57,6 +62,7 @@ async function load(): Promise<Snapshot | null> {
       topics: toMap(topicCounts),
       tags: toMap(tagCounts),
       authors: toMap(authorCounts),
+      termRedirects: new Map(terms.map((r) => [`${r.kind}:${r.fromSlug}`, r.toSlug])),
       loadedAt: Date.now(),
     };
     return snapshot;
@@ -85,7 +91,7 @@ export type GateDecision =
   | { kind: "pass" }
   | { kind: "not-found" }
   | { kind: "gone" }
-  | { kind: "redirect"; location: string };
+  | { kind: "redirect"; location: string; keepQuery?: true };
 
 const isPublic = (a: ArticleState | undefined, now: number) =>
   a?.status === "published" && a.publishedAt !== null && a.publishedAt.getTime() <= now;
@@ -119,6 +125,12 @@ function checkRawPage(rawPage: string | null, bareLocation: string): GateDecisio
 }
 
 type TermMap = "categories" | "topics" | "tags" | "authors";
+const KIND: Record<TermMap, string> = {
+  categories: "category",
+  topics: "topic",
+  tags: "tag",
+  authors: "author",
+};
 
 async function gateListing(
   map: TermMap,
@@ -134,7 +146,14 @@ async function gateListing(
   if (snap && !snap[map].has(slug)) snap = await current(MISS_REFRESH_MS);
   if (!snap) return { kind: "pass" };
   const total = snap[map].get(slug);
-  if (total === undefined) return { kind: "not-found" };
+  if (total === undefined) {
+    // A renamed or merged term: 308 to its current slug, keeping ?page and ?sort (R-10).
+    const target = snap.termRedirects.get(`${KIND[map]}:${slug}`);
+    if (target && snap[map].has(target)) {
+      return { kind: "redirect", location: `${basePath}/${target}`, keepQuery: true };
+    }
+    return { kind: "not-found" };
+  }
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
   if (page > lastPage) return { kind: "not-found" };
   return { kind: "pass" };

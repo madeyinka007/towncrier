@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, ilike, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ilike, lte, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
 import {
   authors,
@@ -158,4 +158,136 @@ export async function listAuthorOptions() {
     .select({ value: authors.slug, label: authors.name })
     .from(authors)
     .orderBy(asc(authors.name));
+}
+
+// ---- Categories, tags, topics, authors (feature 003 US3) ------------------------------------
+
+export async function listManageCategories() {
+  return db
+    .select({
+      id: categories.id,
+      name: categories.name,
+      slug: categories.slug,
+      inNav: categories.inNav,
+      navOrder: categories.navOrder,
+      updatedAt: categories.updatedAt,
+      posts: sql<number>`(SELECT count(*)::int FROM ${posts} WHERE ${posts.categoryId} = ${categories.id})`,
+    })
+    .from(categories)
+    .orderBy(desc(categories.inNav), asc(categories.navOrder), asc(categories.name));
+}
+
+export async function getManageCategory(id: string) {
+  if (!isUuid(id)) return null;
+  const [row] = await db.select().from(categories).where(eq(categories.id, id)).limit(1);
+  return row ?? null;
+}
+
+export const MANAGE_TAGS_PER_PAGE = 50;
+
+export async function listManageTags(filter: { q?: string; page?: number }) {
+  const page = Math.max(1, filter.page ?? 1);
+  const q = filter.q?.trim();
+  const where = q ? ilike(tags.name, `%${q.replace(/[%_\\]/g, "\\$&")}%`) : undefined;
+  const [rows, [total]] = await Promise.all([
+    db
+      .select({
+        id: tags.id,
+        name: tags.name,
+        slug: tags.slug,
+        posts: sql<number>`(SELECT count(*)::int FROM ${postTags} WHERE ${postTags.tagId} = ${tags.id})`,
+      })
+      .from(tags)
+      .where(where)
+      .orderBy(asc(tags.name))
+      .limit(MANAGE_TAGS_PER_PAGE)
+      .offset((page - 1) * MANAGE_TAGS_PER_PAGE),
+    db.select({ n: count() }).from(tags).where(where),
+  ]);
+  return {
+    rows,
+    page,
+    pages: Math.max(1, Math.ceil((total?.n ?? 0) / MANAGE_TAGS_PER_PAGE)),
+  };
+}
+
+export async function getManageTag(id: string) {
+  if (!isUuid(id)) return null;
+  const [row] = await db.select().from(tags).where(eq(tags.id, id)).limit(1);
+  return row ?? null;
+}
+
+export async function listTagOptions(exceptId?: string) {
+  const rows = await db
+    .select({ value: tags.id, label: tags.name })
+    .from(tags)
+    .orderBy(asc(tags.name));
+  return rows.filter((r) => r.value !== exceptId);
+}
+
+export async function listManageTopics() {
+  return db
+    .select({
+      id: topics.id,
+      name: topics.name,
+      slug: topics.slug,
+      isFeatured: topics.isFeatured,
+      posts: sql<number>`(SELECT count(*)::int FROM ${postTopics} WHERE ${postTopics.topicId} = ${topics.id})`,
+    })
+    .from(topics)
+    .orderBy(asc(topics.name));
+}
+
+export async function getManageTopic(id: string) {
+  if (!isUuid(id)) return null;
+  const [row] = await db
+    .select({ topic: topics, keyPostSlug: posts.slug })
+    .from(topics)
+    .leftJoin(posts, eq(posts.id, topics.keyPostId))
+    .where(eq(topics.id, id))
+    .limit(1);
+  return row ? { ...row.topic, keyPostSlug: row.keyPostSlug } : null;
+}
+
+export async function listManageAuthors() {
+  return db
+    .select({
+      id: authors.id,
+      name: authors.name,
+      slug: authors.slug,
+      role: authors.role,
+      posts: sql<number>`(SELECT count(*)::int FROM ${posts} WHERE ${posts.authorId} = ${authors.id})`,
+    })
+    .from(authors)
+    .orderBy(asc(authors.name));
+}
+
+export async function getManageAuthor(id: string) {
+  if (!isUuid(id)) return null;
+  const [row] = await db.select().from(authors).where(eq(authors.id, id)).limit(1);
+  return row ?? null;
+}
+
+// ---- Comments (feature 003 FR-014) ----------------------------------------------------------
+
+export const COMMENT_STATUSES = ["pending", "approved", "rejected", "spam"] as const;
+export type CommentStatus = (typeof COMMENT_STATUSES)[number];
+
+/** Comments in a status, oldest first, with their article. Never shows the author's email. */
+export async function listManageComments(status: CommentStatus, limit = 100) {
+  return db
+    .select({
+      id: comments.id,
+      authorName: comments.authorName,
+      body: comments.body,
+      status: comments.status,
+      createdAt: comments.createdAt,
+      postTitle: posts.title,
+      postSlug: posts.slug,
+    })
+    .from(comments)
+    .innerJoin(posts, eq(posts.id, comments.postId))
+    .where(eq(comments.status, status))
+    .orderBy(asc(comments.createdAt))
+    .limit(limit);
 }

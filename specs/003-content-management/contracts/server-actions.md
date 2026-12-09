@@ -9,8 +9,8 @@ Each action runs these steps in order and stops at the first failure.
 1. **The route is on:** `assertManageEnabled()`. If off, the action throws a not-found error;
    nothing is read or written (research R-01).
 2. **Same origin:** `assertSameOrigin(headers)`. A missing `Origin` header, or one whose origin
-   differs from `NEXT_PUBLIC_SITE_URL`, is rejected with HTTP 403 and logged as
-   `manage.origin_rejected` (research R-04).
+   differs from `NEXT_PUBLIC_SITE_URL`, is rejected (the action throws before reading input, so
+   nothing is written) and logged as `manage.origin_rejected` (research R-04).
 3. **Rate limit:** `isWithinLimit("manage_write", ipHash)`, or `manage_upload` for any request
    carrying a file. Over the limit, the action returns `{ ok: false, errors: { _form: "Too many
    changes. Please wait a minute and try again." } }` and logs `manage.rate_limited`.
@@ -57,7 +57,7 @@ type ActionState =
 | `setPostFeatured` | `id`, `version`, `featured` (`true`/`false`) | `setFeatured` | `feature` / `unfeature` | |
 | `changePostSlug` | `id`, `version`, `slug` | `savePostContent` with `renameFrom` | `rename_slug` | Writes `slug_redirects` if the post was ever public |
 | `saveCategory` | `id?`, `version?`, `name`, `slug?`, `description?`, `navOrder?`, `inNav?`, `seoTitle?`, `seoDescription?`, `ogImage?` (file), `ogImageAlt?` | `taxonomy.saveCategory` | `create` / `update` / `rename_slug` | A slug change writes `term_redirects` |
-| `reorderNavigation` | `order` (comma-separated category IDs), `versions` (comma-separated, same order) | `taxonomy.reorderNavigation` | `reorder` | All or nothing; a stale version fails the whole reorder |
+| `reorderNavigation` | One row per navigation section: `sectionId`, `sectionVersion`, `position` (1–100; lower first). Works without JavaScript | `taxonomy.reorderNavigation` | `reorder` | All or nothing; a stale version fails the whole reorder |
 | `deleteCategory` | `id`, `version`, `confirm=delete` | `taxonomy.deleteCategory` | `delete` | Refused with "Move its N posts first" when it has posts |
 | `saveTag` | `id?`, `version?`, `name`, `slug?` | `taxonomy.saveTag` | `create` / `update` / `rename_slug` | |
 | `mergeTags` | `sourceId`, `sourceVersion`, `targetId`, `confirm=merge` | `taxonomy.mergeTags` | `merge` | Source ≠ target |
@@ -65,7 +65,7 @@ type ActionState =
 | `saveTopic` | `id?`, `version?`, `name`, `slug?`, `description?`, `isFeatured?`, `keyPost?` (slug or empty) | `taxonomy.saveTopic` | `create` / `update` / `rename_slug` | |
 | `deleteTopic` | `id`, `version`, `confirm=delete` | `taxonomy.deleteTopic` | `delete` | |
 | `saveAuthor` | `id?`, `version?`, `name`, `slug?`, `role?`, `bio?`, `joinedYear?`, `photo?` (file), `photoAlt?` | `taxonomy.saveAuthor` | `create` / `update` / `rename_slug` | |
-| `moderateComment` | `id`, `status` (`approved` / `rejected` / `spam`) | `comments.moderate` | `moderate` | Comments have no `updated_at`; moderation is idempotent |
+| `moderateComment` | `id`, `status` (`approved` / `rejected` / `spam`), `from` (the list to return to; known statuses only) | `comments.moderate` | `moderate` | Comments have no `updated_at`; moderation is idempotent |
 | `uploadBodyImage` | `image` (file), `alt` | `images.uploadForBody` | `upload` | Returns `{ ok: true, markdown: "![alt](cloudinary:public_id)" }` in the format the Markdown renderer accepts |
 | `deleteOrphanImage` | `publicId`, `confirm=delete` | `images.deleteOrphan` | `delete` | Refused if the image is now referenced anywhere |
 

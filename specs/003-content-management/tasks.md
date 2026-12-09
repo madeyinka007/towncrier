@@ -158,19 +158,19 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 3
 
-- [ ] T036 [P] [US3] Integration tests in tests/integration/taxonomy.test.ts:
+- [X] T036 [P] [US3] Integration tests in tests/integration/taxonomy.test.ts:
   - category create/rename/reorder;
   - delete refused with the post count;
   - duplicate names refused case-insensitively;
   - tag merge moves `post_tags`, deletes the source and writes redirects;
   - a stale `version` raises `ConflictError` for categories, tags, topics and authors;
   - every write records a `content_changes` row
-- [ ] T037 [P] [US3] Integration tests in tests/integration/term-redirects.test.ts:
+- [X] T037 [P] [US3] Integration tests in tests/integration/term-redirects.test.ts:
   - rename X→Y then Y→Z leaves one hop (X→Z);
   - a live slug is never redirected;
   - deleting a term deletes the redirects that point at it;
   - the route gate answers 308 with `?page` and `?sort` kept
-- [ ] T038 [P] [US3] E2E tests in tests/e2e/manage.spec.ts (taxonomy section):
+- [X] T038 [P] [US3] E2E tests in tests/e2e/manage.spec.ts (taxonomy section):
   - reorder the navigation and see it on `/`;
   - delete a category with posts → refused;
   - merge tag A into B → `/tag/a` answers 308 to `/tag/b`;
@@ -178,27 +178,27 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Implementation for User Story 3
 
-- [ ] T039 [P] [US3] Create src/server/services/taxonomy-schemas.ts with the shared Zod schemas, citing data-model.md:
+- [X] T039 [P] [US3] Create src/server/services/taxonomy-schemas.ts with the shared Zod schemas, citing data-model.md:
   - `Category.name`, `Category.slug`, `Category.description`, `Category.navOrder`, `Category.inNav`, `Category.seoTitle`, `Category.seoDescription`;
   - `Tag.name`;
   - `Topic.name`, `Topic.description`, `Topic.isFeatured`, `Topic.keyPostSlug`;
   - `Author.name`, `Author.slug`, `Author.role`, `Author.bio`, `Author.joinedYear`.
 
   Move these out of the four upsert scripts (research R-06)
-- [ ] T040 [P] [US3] Create src/server/queries/term-redirects.ts with `writeRename(kind, from, to, executor)` (insert, re-point and clear-live per data-model.md `term_redirects.from_slug` / `term_redirects.to_slug` rules), `deleteRedirectsTo(kind, slug, executor)` and `findTermRedirect(kind, slug)`
-- [ ] T041 [US3] Create src/server/services/taxonomy.ts with:
+- [X] T040 [P] [US3] Create src/server/queries/term-redirects.ts with `writeRename(kind, from, to, executor)` (insert, re-point and clear-live per data-model.md `term_redirects.from_slug` / `term_redirects.to_slug` rules), `deleteRedirectsTo(kind, slug, executor)` and `findTermRedirect(kind, slug)`
+- [X] T041 [US3] Create src/server/services/taxonomy.ts with:
   - `saveCategory`, `reorderNavigation` (all or nothing), `deleteCategory` (refused with the count when it has posts);
   - `saveTag`, `mergeTags`, `deleteTag`;
   - `saveTopic`, `deleteTopic`;
   - `saveAuthor`.
 
   Each validates with T039, checks `expectedUpdatedAt` (data-model.md `Any edit.version`), sets `updated_at`, writes redirects on slug changes (T040), records the change (T011) and returns `Outcome.tags` (depends on T039, T040)
-- [ ] T042 [US3] Rewrite scripts/category-upsert.ts, tag-upsert.ts, topic-upsert.ts and author-upsert.ts to call src/server/services/taxonomy.ts with `{ source: "script" }` and an optional `--version`. Usage and output are unchanged; run each with `--help` and a sample upsert
-- [ ] T043 [US3] Extend src/server/services/route-gate.ts and src/proxy.ts. When a category, tag, topic or author slug is unknown, look up `findTermRedirect` and answer 308 to the current slug, keeping `?page` and `?sort` (research R-10, contracts/routes.md)
-- [ ] T044 [P] [US3] Add queries to src/server/queries/manage.ts for categories with post counts, tags with counts (`?q=`, 50 per page), topics and authors (list and detail, including `updated_at`)
-- [ ] T045 [US3] Create src/server/actions/manage/taxonomy.ts with `saveCategory`, `reorderNavigation`, `deleteCategory`, `saveTag`, `mergeTags`, `deleteTag`, `saveTopic`, `deleteTopic` and `saveAuthor` per contracts/server-actions.md. Destructive actions require their `confirm` field
-- [ ] T046 [US3] Create the pages src/app/manage/categories/{page,new/page,[id]/page}.tsx (the list has an order form), src/app/manage/tags/{page,new/page,[id]/page}.tsx (the detail page has a merge form), src/app/manage/topics/{page,new/page,[id]/page}.tsx (featured flag, key-story slug) and src/app/manage/authors/{page,new/page,[id]/page}.tsx, all using `ActionForm`
-- [ ] T047 [P] [US3] Comment moderation:
+- [X] T042 [US3] Rewrite scripts/category-upsert.ts, tag-upsert.ts, topic-upsert.ts and author-upsert.ts to call src/server/services/taxonomy.ts with `{ source: "script" }` and an optional `--version`. Usage and output are unchanged; run each with `--help` and a sample upsert
+- [X] T043 [US3] Extend src/server/services/route-gate.ts and src/proxy.ts. When a category, tag, topic or author slug is unknown, look up `findTermRedirect` and answer 308 to the current slug, keeping `?page` and `?sort` (research R-10, contracts/routes.md)
+- [X] T044 [P] [US3] Add queries to src/server/queries/manage.ts for categories with post counts, tags with counts (`?q=`, 50 per page), topics and authors (list and detail, including `updated_at`)
+- [X] T045 [US3] Create src/server/actions/manage/taxonomy.ts with `saveCategory`, `reorderNavigation`, `deleteCategory`, `saveTag`, `mergeTags`, `deleteTag`, `saveTopic`, `deleteTopic` and `saveAuthor` per contracts/server-actions.md. Destructive actions require their `confirm` field
+- [X] T046 [US3] Create the pages src/app/manage/categories/{page,new/page,[id]/page}.tsx (the list has an order form), src/app/manage/tags/{page,new/page,[id]/page}.tsx (the detail page has a merge form), src/app/manage/topics/{page,new/page,[id]/page}.tsx (featured flag, key-story slug) and src/app/manage/authors/{page,new/page,[id]/page}.tsx, all using `ActionForm`
+- [X] T047 [P] [US3] Comment moderation:
   - add `moderateComment` to src/server/actions/manage/comments.ts, calling the existing `moderate()` in src/server/services/comments.ts with a `ChangeContext` (it writes the `moderate` row);
   - create src/app/manage/comments/page.tsx: pending first, oldest first, `?status=` filter, Approve/Reject/Spam buttons (FR-014)
 

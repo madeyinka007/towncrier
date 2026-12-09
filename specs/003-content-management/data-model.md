@@ -76,9 +76,9 @@ These are the existing limits, now shared by scripts and `/manage` (R-06).
 | Category | `navOrder` | integer 0–1000 |
 | Category | `inNav` | boolean |
 | Category | `seoTitle` / `seoDescription` | ≤ 60 / ≤ 160 chars |
-| Tag | `name` | 1–40 chars, unique (case-insensitive) |
+| Tag | `name` | 1–60 chars (the `tags.name` column), unique (case-insensitive) |
 | Topic | `name` | 1–60 chars, unique; `description` ≤ 300; `isFeatured`; `keyPostSlug` must be a public post in the topic |
-| Author | `name` | 1–80 chars; `slug` unique; `role` ≤ 60; `bio` ≤ 600; `joinedYear` 1900–current year |
+| Author | `name` | 1–80 chars; `slug` unique; `role` ≤ 60; `bio` ≤ 500 (the `authors.bio` column); `joinedYear` 1900–2100 (as `author:upsert`) |
 | Post | as `postFrontMatter` / `publishablePostSchema` | title ≤ 110, excerpt ≤ 200, standfirst ≤ 300, lead caption ≤ 200; to publish: category, author, featured image + alt, ≥ 1 tag |
 | Any edit | `version` | ISO timestamp equal to the row's `updated_at`, else `ConflictError` |
 | Upload | file | ≤ 10 MB; first bytes are JPEG, PNG, WebP or AVIF |
