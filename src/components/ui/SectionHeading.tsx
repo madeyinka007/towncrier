@@ -7,7 +7,7 @@ interface SectionHeadingProps {
   href?: string;
   as?: "h2" | "h3";
   id?: string;
-  /** Right-hand link or controls, e.g. "View all" or the Highlights pager (feature 002). */
+  /** Right-hand link or controls, e.g. "View all" or the Picture News pager. */
   action?: ReactNode;
 }
 

@@ -68,6 +68,8 @@ export const tags = pgTable(
     id: id(),
     name: varchar("name", { length: 60 }).notNull().unique(),
     slug: slug(),
+    /** Feature 003: optimistic concurrency for /manage edits (research.md R-07). */
+    updatedAt: updatedAt(),
   },
   () => [check("tags_slug_format", slugCheck("slug"))],
 );
@@ -87,6 +89,8 @@ export const topics = pgTable(
     keyPostId: uuid("key_post_id").references((): AnyPgColumn => posts.id, {
       onDelete: "set null",
     }),
+    /** Feature 003: optimistic concurrency for /manage edits (research.md R-07). */
+    updatedAt: updatedAt(),
   },
   () => [check("topics_slug_format", slugCheck("slug"))],
 );
@@ -208,6 +212,31 @@ export const slugRedirects = pgTable(
   (t) => [
     check("slug_redirects_slug_format", slugCheck("from_slug")),
     index("slug_redirects_to_idx").on(t.toPostId),
+  ],
+);
+
+export const TERM_KINDS = ["category", "tag", "topic", "author"] as const;
+export type TermKind = (typeof TERM_KINDS)[number];
+
+/**
+ * Retired archive slugs → current slug, served as 308 (feature 003 data-model.md
+ * § term_redirects, research.md R-10). Re-pointed on every rename so redirects never chain.
+ */
+export const termRedirects = pgTable(
+  "term_redirects",
+  {
+    kind: varchar("kind", { length: 10 }).notNull().$type<TermKind>(),
+    fromSlug: varchar("from_slug", { length: 80 }).notNull(),
+    toSlug: varchar("to_slug", { length: 80 }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.kind, t.fromSlug] }),
+    check("term_redirects_kind", sql.raw(`kind IN ('category', 'tag', 'topic', 'author')`)),
+    check("term_redirects_from_format", slugCheck("from_slug")),
+    check("term_redirects_to_format", slugCheck("to_slug")),
+    check("term_redirects_no_loop", sql`${t.fromSlug} <> ${t.toSlug}`),
+    index("term_redirects_to_idx").on(t.kind, t.toSlug),
   ],
 );
 

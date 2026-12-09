@@ -4,41 +4,51 @@ import { PostImage } from "@/components/article/PostImage";
 import { PostMeta } from "@/components/article/PostMeta";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { Icon } from "@/components/ui/icons/Icon";
-import { LazyHighlightSliderControls } from "./LazyHighlightSliderControls";
+import { LazyPictureNewsControls } from "./LazyPictureNewsControls";
 
 const pagerLink =
   "touch-target relative inline-flex size-pager items-center justify-center rounded-pill border border-hairline text-heading transition-colors duration-base hover:border-accent hover:bg-accent hover:text-on-accent";
 
 /**
- * Dark "Highlights" feature (FR-008, constitution §5.5 HighlightSlider). Without JavaScript it is
+ * Dark "Picture News" slider (feature 003 FR-025/026; feature 002 FR-008, constitution §5.5
+ * HighlightSlider): the newest posts of the settings-chosen category. Without JavaScript it is
  * a scroll-snap track whose Previous/Next are anchor links to the neighbouring slide, so every
  * story stays reachable; the lazy controls island upgrades them to buttons with announcements.
  */
-export function HighlightSlider({ posts }: { posts: PostSummary[] }) {
-  if (posts.length === 0) return null;
+export function PictureNews({
+  block,
+}: {
+  block: { name: string; slug: string; posts: PostSummary[] } | null;
+}) {
+  if (!block || block.posts.length === 0) return null;
+  const posts = block.posts;
   const count = posts.length;
   return (
-    <section aria-labelledby="highlights-heading" aria-roledescription="carousel" data-highlights>
+    <section
+      aria-labelledby="picture-news-heading"
+      aria-roledescription="carousel"
+      data-picture-news
+    >
       <SectionHeading
-        id="highlights-heading"
+        id="picture-news-heading"
         action={
           count > 1 ? (
-            <span className="flex items-center gap-6" data-highlights-pager>
-              <a href={`#highlight-${count}`} className={pagerLink} data-dir="prev">
-                <Icon name="angle-left" label="Previous highlight" />
+            <span className="flex items-center gap-6" data-picture-news-pager>
+              <a href={`#picture-${count}`} className={pagerLink} data-dir="prev">
+                <Icon name="angle-left" label="Previous picture" />
               </a>
-              <a href="#highlight-2" className={pagerLink} data-dir="next">
-                <Icon name="angle-right" label="Next highlight" />
+              <a href="#picture-2" className={pagerLink} data-dir="next">
+                <Icon name="angle-right" label="Next picture" />
               </a>
             </span>
           ) : null
         }
       >
-        Highlights
+        Picture News
       </SectionHeading>
       <div
         className="flex snap-x snap-mandatory overflow-x-auto bg-ink-dark"
-        data-highlights-track
+        data-picture-news-track
         tabIndex={-1}
       >
         {posts.map((post, index) => {
@@ -48,7 +58,7 @@ export function HighlightSlider({ posts }: { posts: PostSummary[] }) {
           return (
             <article
               key={post.id}
-              id={`highlight-${index + 1}`}
+              id={`picture-${index + 1}`}
               aria-roledescription="slide"
               aria-label={`${index + 1} of ${count}`}
               className="grid w-full flex-none snap-start lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]"
@@ -81,13 +91,13 @@ export function HighlightSlider({ posts }: { posts: PostSummary[] }) {
                 {count > 1 ? (
                   <div className="grid grid-cols-2 border-t border-hairline-on-dark">
                     <a
-                      href={`#highlight-${prev}`}
+                      href={`#picture-${prev}`}
                       className="type-caption flex h-slider-nav items-center justify-center border-r border-hairline-on-dark text-on-dark hover:bg-ink-dark-2"
                     >
                       Prev
                     </a>
                     <a
-                      href={`#highlight-${next}`}
+                      href={`#picture-${next}`}
                       className="type-caption flex h-slider-nav items-center justify-center text-on-dark hover:bg-ink-dark-2"
                     >
                       Next
@@ -99,7 +109,7 @@ export function HighlightSlider({ posts }: { posts: PostSummary[] }) {
           );
         })}
       </div>
-      {count > 1 ? <LazyHighlightSliderControls count={count} /> : null}
+      {count > 1 ? <LazyPictureNewsControls count={count} /> : null}
     </section>
   );
 }

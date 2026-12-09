@@ -1,6 +1,7 @@
 /**
  * prune — daily: delete expired rate-limit windows, view events older than 90 days and tips older
- * than TIP_RETENTION_DAYS (default 365, constitution §8.9).
+ * than TIP_RETENTION_DAYS (default 365, constitution §8.9), and editorial change-log rows older
+ * than 180 days (feature 003).
  */
 import { env } from "../src/config/env";
 import { prune } from "../src/server/queries/maintenance";
@@ -15,5 +16,6 @@ run(async () => {
     ["tips", result.tips],
     ["sign-in links", result.signInTokens],
     ["sessions", result.sessions],
+    ["change-log rows", result.changes],
   ]);
 });

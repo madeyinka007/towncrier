@@ -41,7 +41,8 @@ describe("assembleHomepage (research.md R-31)", () => {
     );
     expect(new Set(shown).size).toBe(shown.length);
     expect(blocks.lead?.id).toBe("n3");
-    expect(blocks.sideCards.map((p) => p.id)).toEqual(["f1", "n0"]);
+    // Feature 003 (clarification Q2): only the lead is featured; the side cards are the newest.
+    expect(blocks.sideCards.map((p) => p.id)).toEqual(["n0", "n1"]);
     expect(blocks.topList).toHaveLength(5);
     expect(blocks.whatsNew).toHaveLength(4);
     expect(blocks.pinnedIds).toHaveLength(12);
@@ -52,14 +53,15 @@ describe("assembleHomepage (research.md R-31)", () => {
     expect(blocks.lead?.id).toBe("n0");
     expect(blocks.sideCards.map((p) => p.id)).toEqual(["n1", "n2"]);
     expect(blocks.topList).toEqual([]);
-    expect(blocks.highlights).toEqual([]);
   });
 
-  it("keeps Highlights to featured stories outside the top grid", () => {
+  it("leads with the newest featured story; other featured stories don't take the side cards (US5)", () => {
     const newest = many("n", 20);
-    const featured = [post("f0"), post("f1"), post("f2"), post("f3")];
+    const featured = [post("f0"), post("f1"), post("f2")];
     const blocks = assembleHomepage({ newest, featured, trending: [] });
-    expect(blocks.highlights.map((p) => p.id)).toEqual(["f3"]);
+    expect(blocks.lead?.id).toBe("f0");
+    expect(blocks.sideCards.map((p) => p.id)).toEqual(["n0", "n1"]);
+    expect(blocks.topList.map((p) => p.id)).toEqual(["n2", "n3", "n4", "n5", "n6"]);
   });
 
   it("continues the trending ranking in Most read (positions 5–9), else falls back to 1–5", () => {

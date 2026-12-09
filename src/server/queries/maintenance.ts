@@ -3,6 +3,7 @@ import { pruneReaderTokens } from "./readers";
 import { deleteTipsBefore } from "./tips";
 import { lt, sql } from "drizzle-orm";
 import { db } from "@/server/db/client";
+import { CHANGE_RETENTION_DAYS, deleteChangesBefore } from "./changes";
 import { postViewEvents } from "@/server/db/schema";
 import { deleteRateLimitsBefore } from "./rate-limits";
 
@@ -65,6 +66,7 @@ export async function prune(
   tips: number;
   signInTokens: number;
   sessions: number;
+  changes: number;
 }> {
   const rateLimits = await deleteRateLimitsBefore(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const cutoff = new Date(now.getTime() - 90 * 86_400_000).toISOString().slice(0, 10);
@@ -78,7 +80,12 @@ export async function prune(
   );
   // Release B: used or expired sign-in links and expired sessions (data-model.md).
   const reader = await pruneReaderTokens(now);
+  // Feature 003: the editorial change log is kept 180 days (data-model.md § content_changes).
+  const changes = await deleteChangesBefore(
+    new Date(now.getTime() - CHANGE_RETENTION_DAYS * 86_400_000),
+  );
   return {
+    changes,
     rateLimits,
     viewEvents: deleted.length,
     tips: tipsDeleted,

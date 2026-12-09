@@ -1,24 +1,15 @@
 /** category:upsert --name <n> [--slug] [--description] [--order <n>] [--nav|--no-nav] [--seo-title] [--seo-description] [--og-image] */
-import { z } from "zod";
 import { slugify } from "../src/lib/slug";
-import { slugParam } from "../src/lib/params";
-import { upsertCategory } from "../src/server/queries/editorial";
+import { SCRIPT_CONTEXT } from "../src/server/services/changes";
+import { saveCategory } from "../src/server/services/taxonomy";
+import { categoryInput } from "../src/server/services/taxonomy-schemas";
 import { fail, parseCli, run, summary } from "./lib/cli";
 import { revalidateTags } from "./lib/revalidate";
 
 const USAGE =
   "npm run category:upsert -- --name <n> [--slug <s>] [--description <d>] [--order <n>] [--nav | --no-nav] [--seo-title <t>] [--seo-description <d>] [--og-image <public_id>]";
-const schema = z.object({
-  name: z.string().trim().min(1).max(60),
-  slug: slugParam,
-  description: z.string().trim().max(300).optional(),
-  navOrder: z.coerce.number().int().min(0).max(1000).optional(),
-  inNav: z.boolean().optional(),
-  seoTitle: z.string().trim().max(60).optional(),
-  seoDescription: z.string().trim().max(160).optional(),
-  ogImagePublicId: z.string().trim().max(255).optional(),
-});
 
+/** Shares its schema and service with the /manage route (feature 003 research.md R-06). */
 run(async () => {
   const { values } = parseCli(
     {
@@ -35,7 +26,7 @@ run(async () => {
     USAGE,
   );
   if (!values.name) fail(`--name is required.\n\nUsage: ${USAGE}`);
-  const parsed = schema.safeParse({
+  const parsed = categoryInput.safeParse({
     name: values.name,
     slug: values.slug ?? slugify(values.name),
     description: values.description,
@@ -47,10 +38,10 @@ run(async () => {
   });
   if (!parsed.success)
     fail(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n"));
-  const row = await upsertCategory(parsed.data);
+  const outcome = await saveCategory(parsed.data, { upsertBySlug: true }, SCRIPT_CONTEXT);
   summary("Category upserted", [
-    ["slug", row.slug],
-    ["id", row.id],
+    ["slug", outcome.slug],
+    ["id", outcome.id],
   ]);
-  await revalidateTags(["nav", `category:${row.id}`, "posts"]);
+  await revalidateTags(outcome.tags);
 });

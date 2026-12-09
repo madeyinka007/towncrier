@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readerAccountsEnabled } from "@/config/features";
+import { manageRouteEnabled, readerAccountsEnabled } from "@/config/features";
 import { SITE } from "@/config/site";
 import {
   gateArticle,
@@ -34,13 +34,14 @@ const GOOGLE_IMG_HOSTS = "https://*.google-analytics.com https://www.googletagma
 /** Sign-in hosts a POST to /auth/[provider] redirects to (constitution §11.2 v2.0.1, R-24). */
 export const SIGN_IN_FORM_HOSTS = "https://accounts.google.com https://appleid.apple.com";
 
-export function buildCsp(nonce: string, accounts = false): string {
+export function buildCsp(nonce: string, accounts = false, manage = false): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${GOOGLE_SCRIPT_HOSTS}${isDev() ? " 'unsafe-eval'" : ""}`,
     // Style attributes (next/image, next/font) cannot carry a nonce; scripts stay strict.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' https://res.cloudinary.com data: ${GOOGLE_IMG_HOSTS}`,
+    // blob: only on /manage, for the preview of an image before upload (feature 003).
+    `img-src 'self' https://res.cloudinary.com data:${manage ? " blob:" : ""} ${GOOGLE_IMG_HOSTS}`,
     "font-src 'self'",
     `connect-src 'self' ${GOOGLE_CONNECT_HOSTS}`,
     "object-src 'none'",
@@ -121,7 +122,7 @@ async function gate(request: NextRequest): Promise<NextResponse | null> {
   if (decision.kind === "redirect") {
     const url = request.nextUrl.clone();
     url.pathname = decision.location;
-    url.searchParams.delete("page");
+    if (!decision.keepQuery) url.searchParams.delete("page");
     return NextResponse.redirect(url, 308);
   }
   if (decision.kind === "gone") {
@@ -149,11 +150,30 @@ export function isAccountPath(pathname: string): boolean {
   return ACCOUNT_PATH.test(pathname);
 }
 
+/** The open management route (feature 003, constitution v4 §7.1). */
+const MANAGE_PATH = /^\/manage(?:\/|$)/;
+
+export function isManagePath(pathname: string): boolean {
+  return MANAGE_PATH.test(pathname);
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const accounts = readerAccountsEnabled();
   const accountPath = isAccountPath(request.nextUrl.pathname);
   if (accountPath && !accounts) {
     // While reader accounts are off, these routes don't exist (research.md R-19).
+    const url = request.nextUrl.clone();
+    url.pathname = NOT_FOUND_PATH;
+    url.search = "";
+    return NextResponse.rewrite(url);
+  }
+  const managePath = isManagePath(request.nextUrl.pathname);
+  if (managePath && !manageRouteEnabled()) {
+    // While the route is off it does not exist, for pages and Server Actions alike (R-01).
+    // A POST (Server Action) gets a bare 404: rewriting it would still reach action dispatch.
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new NextResponse(null, { status: 404, headers: { "Cache-Control": "no-store" } });
+    }
     const url = request.nextUrl.clone();
     url.pathname = NOT_FOUND_PATH;
     url.search = "";
@@ -184,7 +204,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   let csp: string | null = null;
   if (!isApi) {
     const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-    csp = buildCsp(nonce, accounts);
+    csp = buildCsp(nonce, accounts, managePath);
     requestHeaders.set("x-nonce", nonce);
     // Lets the server-rendered header mark the current section without client JS (FR-002).
     requestHeaders.set("x-pathname", request.nextUrl.pathname);
@@ -195,6 +215,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   applySecurityHeaders(response, csp);
   if (accountPath) {
     // Personal pages: never cached, never indexed, no referrer leaks (FR-026, §4.3).
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "no-referrer");
+  }
+  if (managePath) {
+    // Management pages: never cached for others, never indexed (feature 003 research.md R-13).
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Referrer-Policy", "no-referrer");

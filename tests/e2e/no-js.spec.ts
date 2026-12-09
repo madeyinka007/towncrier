@@ -3,7 +3,7 @@ import { SEED } from "./seed-data";
 
 /**
  * SC-006 (feature 002): with JavaScript off, every story stays reachable from the slider, sorted
- * lists, filters and Load more, and every form submits. Tips, Load more and Highlights have their
+ * lists, filters and Load more, and every form submits. Tips, Load more and Picture News have their
  * own no-JS cases in tips.spec.ts, tag.spec.ts and home.spec.ts; this file covers the rest.
  */
 test.use({ javaScriptEnabled: false });
@@ -36,12 +36,12 @@ test("the author category filter works as links", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("Highlights Next moves to the next slide by anchor", async ({ page }) => {
+test("Picture News Next moves to the next slide by anchor", async ({ page }) => {
   await page.goto("/");
-  const next = page.locator('[data-highlights-pager] a[data-dir="next"]');
-  test.skip((await next.count()) === 0, "only one highlight in this seed");
+  const next = page.locator('[data-picture-news-pager] a[data-dir="next"]');
+  test.skip((await next.count()) === 0, "only one picture in this seed");
   await next.click();
-  await expect(page).toHaveURL(/#highlight-2$/);
+  await expect(page).toHaveURL(/#picture-2$/);
 });
 
 test("the category search form submits to category-scoped results", async ({ page }) => {

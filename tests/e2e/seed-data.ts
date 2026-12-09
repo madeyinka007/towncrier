@@ -17,5 +17,18 @@ export const SEED = {
   author: "amara-okafor",
   otherAuthor: "daniel-reyes",
   /** Category chosen for the homepage Community block (site_settings). */
-  communityCategory: "leadership",
+  communityCategory: "community",
+  // Feature 003 -------------------------------------------------------------------------------
+  /** The main navigation, in order (data-model.md § Seed). */
+  navSections: [
+    { name: "Politics", slug: "politics" },
+    { name: "Leadership", slug: "leadership" },
+    { name: "Policies", slug: "policies" },
+    { name: "Opinion", slug: "opinion" },
+    { name: "Editorial", slug: "editorial" },
+  ],
+  /** Sections with their own pages, not in the navigation. */
+  otherSections: ["business", "community", "gallery"],
+  /** Category shown in the homepage Picture News block; 12 published sample posts. */
+  pictureNewsCategory: "gallery",
 } as const;

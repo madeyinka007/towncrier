@@ -64,7 +64,7 @@ test.describe("US1 — read an article", () => {
     const aside = page.locator("main aside");
     await expect(aside.getByRole("heading", { name: "The Morning Bell" })).toBeVisible();
     await expect(aside.getByRole("heading", { name: "Recent news" })).toBeVisible();
-    await expect(aside.getByRole("link", { name: "Business", exact: true })).toBeVisible();
+    await expect(aside.getByRole("link", { name: "Editorial", exact: true })).toBeVisible();
   });
 
   test("related stories never include the current article and are at most three", async ({

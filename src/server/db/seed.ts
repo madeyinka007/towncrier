@@ -1,12 +1,12 @@
 import "server-only";
 /**
  * Idempotent seed (constitution §6.6): upserts by slug, safe to run repeatedly.
- * Production: the five navigation categories ONLY. Elsewhere: authors, tags, topics and ~40
- * fictional sample posts for local development and tests.
+ * Production: the eight categories (five in the navigation) and the two block settings ONLY.
+ * Elsewhere: authors, tags, topics and ~60 fictional sample posts for local development and tests.
  *
  * This is the only file allowed to contain category literals (constitution Principle III).
  */
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { env } from "@/config/env";
 import { buildTagText, countWords } from "@/lib/reading-time";
 import { slugify } from "@/lib/slug";
@@ -22,16 +22,63 @@ import {
   topics,
 } from "./schema";
 
+/**
+ * Feature 003 (data-model.md § Seed, constitution v4 §6.6): eight categories; the first five are
+ * the navigation in this order, the rest have their own pages only.
+ */
 const CATEGORIES = [
-  { name: "Politics", description: "Elections, parliaments and the people who run them." },
-  { name: "Business", description: "Markets, companies and the economy, explained." },
-  { name: "Policies", description: "What new rules and reforms mean for you." },
-  { name: "Leadership", description: "How leaders decide, manage and communicate." },
   {
-    name: "Branding",
-    description: "Reputation, marketing and how organisations tell their story.",
+    name: "Politics",
+    description: "Elections, parliaments and the people who run them.",
+    inNav: true,
+    navOrder: 1,
+  },
+  {
+    name: "Leadership",
+    description: "How leaders decide, manage and communicate.",
+    inNav: true,
+    navOrder: 2,
+  },
+  {
+    name: "Policies",
+    description: "What new rules and reforms mean for you.",
+    inNav: true,
+    navOrder: 3,
+  },
+  {
+    name: "Opinion",
+    description: "Columns and comment from our writers and guests.",
+    inNav: true,
+    navOrder: 4,
+  },
+  {
+    name: "Editorial",
+    description: "The newsroom's view on the issues of the day.",
+    inNav: true,
+    navOrder: 5,
+  },
+  {
+    name: "Business",
+    description: "Markets, companies and the economy, explained.",
+    inNav: false,
+    navOrder: 10,
+  },
+  {
+    name: "Community",
+    description: "Stories from neighbourhoods, local groups and readers.",
+    inNav: false,
+    navOrder: 11,
+  },
+  {
+    name: "Gallery",
+    description: "The week in pictures.",
+    inNav: false,
+    navOrder: 12,
   },
 ] as const;
+
+/** Retired in feature 003: hidden from the navigation, never deleted (FR-005). */
+const RETIRED_CATEGORY_SLUGS = ["branding"];
 
 const AUTHORS = [
   {
@@ -68,7 +115,9 @@ const COST_OF_LIVING_TAGS = new Set([
 /** Every Politics sample story is also tagged Parliament, so one tag page spans 2+ pages. */
 const CATEGORY_TAG: Partial<Record<string, string>> = { Politics: "Parliament" };
 /** Editor settings for sample data (feature 002): Community block category and a key story. */
-const COMMUNITY_CATEGORY: CategoryName = "Leadership";
+const COMMUNITY_CATEGORY: CategoryName = "Community";
+/** Feature 003: category shown in the homepage Picture News block. */
+const PICTURE_NEWS_CATEGORY: CategoryName = "Gallery";
 const KEY_STORY = {
   topic: "Cost of Living",
   title: "Opposition Unveils Housing Pledge Ahead of Party Conference",
@@ -95,6 +144,8 @@ const TAGS = [
   "Taxes",
   "Transport",
   "Technology",
+  "Photography",
+  "Neighbourhoods",
 ];
 
 const TOPICS = [
@@ -217,7 +268,7 @@ const SAMPLE_POSTS: SamplePost[] = [
     category: "Politics",
     tags: ["Elections"],
     topics: ["Elections 2027"],
-    // Older featured stories keep Highlights filled below the homepage top grid.
+    // Older featured stories: only the newest featured story leads the homepage (feature 003).
     featured: true,
     daysAgo: 11,
   },
@@ -364,34 +415,132 @@ const SAMPLE_POSTS: SamplePost[] = [
   },
   {
     title: "How Local Brands Win Trust Without Big Budgets",
-    category: "Branding",
+    category: "Opinion",
     tags: ["Marketing"],
     featured: true,
     daysAgo: 2.2,
   },
   {
     title: "Rebrands That Worked and the Ones That Backfired",
-    category: "Branding",
+    category: "Opinion",
     tags: ["Marketing", "Social Media"],
     daysAgo: 4.2,
   },
   {
     title: "Purpose-Led Marketing Faces a Credibility Test",
-    category: "Branding",
+    category: "Opinion",
     tags: ["Marketing"],
     daysAgo: 6.2,
   },
   {
     title: "Short Video Reshapes How Small Firms Reach Customers",
-    category: "Branding",
+    category: "Editorial",
     tags: ["Social Media", "Startups"],
     daysAgo: 8.2,
   },
   {
     title: "Councils Adopt Plain Language Rules for Public Notices",
-    category: "Branding",
+    category: "Editorial",
     tags: ["Regulation"],
     daysAgo: 10.2,
+  },
+  // Feature 003: Community (Community block) and Gallery (Picture News) samples. Dated after the
+  // newest stories so the homepage's newest set and listings keep their shape.
+  {
+    title: "Neighbours Turn a Vacant Lot Into a Shared Garden",
+    category: "Community",
+    tags: ["Neighbourhoods"],
+    daysAgo: 11.6,
+  },
+  {
+    title: "Library Volunteers Launch Evening Homework Club",
+    category: "Community",
+    tags: ["Neighbourhoods"],
+    daysAgo: 12.3,
+  },
+  {
+    title: "Residents Map Every Broken Streetlight in Their Ward",
+    category: "Community",
+    tags: ["Neighbourhoods"],
+    daysAgo: 13.0,
+  },
+  {
+    title: "Local Choir Raises Funds for the Night Shelter",
+    category: "Community",
+    tags: ["Neighbourhoods"],
+    daysAgo: 13.7,
+  },
+  {
+    title: "Harbour Lights at the Winter Festival",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 13.1,
+  },
+  {
+    title: "Crowds Gather for the Budget Day March",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 14.1,
+  },
+  {
+    title: "Rebuilding the Old Market Hall",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 15.1,
+  },
+  {
+    title: "Morning Commute in the First Snow",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 16.1,
+  },
+  {
+    title: "Students Return to the Renovated Library",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 17.1,
+  },
+  {
+    title: "Farmers Bring the Harvest to the City Square",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 18.1,
+  },
+  {
+    title: "Inside the New Children's Hospital Wing",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 19.1,
+  },
+  {
+    title: "Rowing Clubs Race on the Swollen River",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 20.1,
+  },
+  {
+    title: "Night Shift at the Port",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 21.1,
+  },
+  {
+    title: "Volunteers Plant a Thousand Trees",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 22.1,
+  },
+  {
+    title: "Polling Day Queues in the Northern Towns",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 23.1,
+  },
+  {
+    title: "The Last Tram Through the Old Quarter",
+    category: "Gallery",
+    tags: ["Photography"],
+    daysAgo: 24.1,
   },
   // Non-public fixtures for local checks of 404/410 behaviour.
   {
@@ -452,21 +601,44 @@ Sample data: 2026 figures, provisional
 }
 
 async function upsertCategories() {
-  const rows = CATEGORIES.map((c, i) => ({
+  const rows = CATEGORIES.map((c) => ({
     name: c.name,
     slug: slugify(c.name),
     description: c.description,
-    navOrder: i + 1,
-    inNav: true,
+    navOrder: c.navOrder,
+    inNav: c.inNav,
   }));
-  return db
+  const upserted = await db
     .insert(categories)
     .values(rows)
     .onConflictDoUpdate({
       target: categories.slug,
-      set: { name: sql`excluded.name`, description: sql`excluded.description` },
+      set: {
+        name: sql`excluded.name`,
+        description: sql`excluded.description`,
+        navOrder: sql`excluded.nav_order`,
+        inNav: sql`excluded.in_nav`,
+      },
     })
     .returning({ id: categories.id, name: categories.name });
+  // Retired sections leave the navigation; their posts stay public until moved (FR-005).
+  await db
+    .update(categories)
+    .set({ inNav: false })
+    .where(inArray(categories.slug, RETIRED_CATEGORY_SLUGS));
+  return upserted;
+}
+
+/** Block settings (Community, Picture News). Also seeded in production (§6.6 v4). */
+async function upsertSettings(categoryIds: Map<string, string>) {
+  const values = {
+    communityCategoryId: categoryIds.get(COMMUNITY_CATEGORY) ?? null,
+    pictureNewsCategoryId: categoryIds.get(PICTURE_NEWS_CATEGORY) ?? null,
+  };
+  await db
+    .insert(siteSettings)
+    .values({ id: true, ...values })
+    .onConflictDoUpdate({ target: siteSettings.id, set: values });
 }
 
 async function seedSampleContent(categoryIds: Map<string, string>) {
@@ -564,14 +736,6 @@ async function seedSampleContent(categoryIds: Map<string, string>) {
   if (keyTopicId && keyPost) {
     await db.update(topics).set({ keyPostId: keyPost.id }).where(eq(topics.id, keyTopicId));
   }
-  await db
-    .insert(siteSettings)
-    .values({ id: true, communityCategoryId: categoryIds.get(COMMUNITY_CATEGORY) ?? null })
-    .onConflictDoUpdate({
-      target: siteSettings.id,
-      set: { communityCategoryId: categoryIds.get(COMMUNITY_CATEGORY) ?? null },
-    });
-
   return {
     authors: authorRows.length,
     tags: tagRows.length,
@@ -583,11 +747,12 @@ async function seedSampleContent(categoryIds: Map<string, string>) {
 export async function seed(): Promise<void> {
   const categoryRows = await upsertCategories();
   console.log(`Categories upserted: ${categoryRows.length}`);
+  const ids = new Map(categoryRows.map((c) => [c.name, c.id]));
+  await upsertSettings(ids);
   if (env.SITE_ENV === "production") {
-    console.log("SITE_ENV=production: seeding categories only (constitution §6.6).");
+    console.log("SITE_ENV=production: seeding categories and block settings only (§6.6).");
     return;
   }
-  const ids = new Map(categoryRows.map((c) => [c.name, c.id]));
   const summary = await seedSampleContent(ids);
   console.log(
     `Sample content upserted: ${summary.authors} authors, ${summary.tags} tags, ` +

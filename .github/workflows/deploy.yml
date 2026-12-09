@@ -78,6 +78,23 @@ jobs:
           [ "$STATE" = "success" ] || { echo "$SHA is not healthy on staging ($STATE). Merge to main and let staging deploy first."; exit 1; }
       - name: 0. Launch checks (reviewed Terms of Use, real contact addresses — feature 002 R-33)
         run: sh scripts/ci/check-launch.sh
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: 0. The management route is never enabled in production (constitution v4 §7.1, §14.5)
+        env:
+          AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}
+        run: |
+          FLAG=$(aws amplify get-branch --app-id "$AMPLIFY_APP_ID" --branch-name production \
+            --query 'branch.environmentVariables.FEATURE_MANAGE_ROUTE' --output text)
+          APPFLAG=$(aws amplify get-app --app-id "$AMPLIFY_APP_ID" \
+            --query 'app.environmentVariables.FEATURE_MANAGE_ROUTE' --output text)
+          for v in "$FLAG" "$APPFLAG"; do
+            case "$v" in
+              true|1) echo "Management route is enabled for production; remove FEATURE_MANAGE_ROUTE from the Amplify production branch."; exit 1 ;;
+            esac
+          done
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci --no-audit --no-fund
@@ -85,10 +102,6 @@ jobs:
         env:
           MIGRATION_DATABASE_URL: ${{ secrets.MIGRATION_DATABASE_URL }}
         run: npm run db:migrate
-      - uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
       - name: 2–4. Amplify build, health gate, rollback on failure
         env:
           AMPLIFY_APP_ID: ${{ vars.AMPLIFY_APP_ID }}

@@ -1,4 +1,5 @@
 import "server-only";
+import { recordChange, SCRIPT_CONTEXT, type ChangeContext } from "./changes";
 import { z } from "zod";
 import {
   findDuplicate,
@@ -86,7 +87,13 @@ export async function submit(
 export async function moderate(
   ids: string[],
   status: Exclude<Comment["status"], "pending">,
+  ctx: ChangeContext = SCRIPT_CONTEXT,
 ): Promise<string[]> {
-  const changed = await setCommentStatus(ids, status);
+  const changed = await setCommentStatus(ids, status, async (tx, rows) => {
+    // Feature 003: one change-log row per comment whose status changed (no comment text logged).
+    for (const row of rows) {
+      await recordChange(ctx, "comment", row.id, "moderate", `${row.from} → ${status}`, tx);
+    }
+  });
   return [...new Set(changed.map((c) => c.postId))];
 }

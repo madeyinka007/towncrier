@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { db } from "@/server/db/client";
+import { db, type Executor } from "@/server/db/client";
 import { comments, posts, type Comment } from "@/server/db/schema";
 import { publishedPostsWhere } from "./published";
 
@@ -90,6 +90,11 @@ export async function insertComment(values: typeof comments.$inferInsert): Promi
 export async function setCommentStatus(
   ids: string[],
   status: Comment["status"],
+  /** Feature 003: runs inside the same transaction (the change log). */
+  inTransaction?: (
+    tx: Executor,
+    changed: Array<{ id: string; postId: string; from: Comment["status"] }>,
+  ) => Promise<void>,
 ): Promise<Array<{ id: string; postId: string; from: Comment["status"] }>> {
   if (ids.length === 0) return [];
   return db.transaction(async (tx) => {
@@ -112,7 +117,13 @@ export async function setCommentStatus(
           .where(eq(posts.id, c.postId));
       }
     }
-    return current.map((c) => ({ id: c.id, postId: c.postId, from: c.status }));
+    const rows = current.map((c) => ({ id: c.id, postId: c.postId, from: c.status }));
+    if (inTransaction)
+      await inTransaction(
+        tx,
+        rows.filter((r) => r.from !== status),
+      );
+    return rows;
   });
 }
 

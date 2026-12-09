@@ -16,6 +16,10 @@ export const siteSettings = pgTable(
     communityCategoryId: uuid("community_category_id").references(() => categories.id, {
       onDelete: "set null",
     }),
+    /** Feature 003: category shown in the homepage Picture News block; NULL hides it. */
+    pictureNewsCategoryId: uuid("picture_news_category_id").references(() => categories.id, {
+      onDelete: "set null",
+    }),
     updatedAt: updatedAt(),
   },
   (t) => [check("site_settings_single_row", sql`${t.id} = true`)],

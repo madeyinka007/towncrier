@@ -51,7 +51,7 @@ test.describe("US2 — category pages", () => {
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Menu" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Business" })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Editorial" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();

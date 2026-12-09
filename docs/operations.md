@@ -55,7 +55,7 @@ Staging and production run on **AWS Amplify Hosting** (Next.js SSR) with **Neon*
 **3. AWS access for GitHub Actions (OIDC, no stored keys)**
 
 1. IAM → Identity providers → add `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`).
-2. Create a role trusted by that provider, limited to this repository (`repo:<owner>/towncrier:environment:staging` and `…:environment:production`), with only `amplify:StartJob` and `amplify:GetJob` on the app's ARN.
+2. Create a role trusted by that provider, limited to this repository (`repo:<owner>/towncrier:environment:staging` and `…:environment:production`), with only `amplify:StartJob`, `amplify:GetJob`, `amplify:GetBranch` and `amplify:GetApp` on the app's ARN (feature 003: the production deploy reads the branch and app variables to refuse an enabled management route).
 
 **4. GitHub environments** (`staging` and `production`; add yourself as a required reviewer on `production`)
 
@@ -107,9 +107,32 @@ Tips caught by the spam checks are stored with status `spam`. `npm run prune` de
 ## Editor settings and curation (feature 002)
 
 - **Community block** on the homepage: `npm run settings:set -- --community-category <slug>` (or `none` to hide it).
+- **Picture News block** on the homepage (feature 003): `npm run settings:set -- --picture-news-category <slug>` (or `none` to hide it). It shows the 10 newest posts of that section; the seed sets Gallery.
 - **Topic key story**: `npm run topic:upsert -- --name "<Topic>" --key-story <post-slug>`; the newest story is used when it is unset, unpublished or no longer in the topic.
 - **Author role and joined year**: `npm run author:upsert -- --name "<Name>" --role "City reporter" --joined 2019`.
 - **Standfirst and photo caption**: `standfirst:` and `lead_caption:` front matter in `post:import`.
+
+## Management route (feature 003, constitution v4 §7.1)
+
+`/manage` lets editors create, edit, publish, schedule, archive and feature posts; manage sections, the navigation order, tags (including merges), topics and authors; moderate comments; and upload images to Cloudinary, all without a terminal. The operator scripts keep working and use the same services, so both appear in **Manage → Changes**.
+
+**There is no sign-in.** Anyone who can reach `/manage` can change or delete content and upload images to the Cloudinary account. Safeguards:
+
+- Off unless `FEATURE_MANAGE_ROUTE=true`; while off, every `/manage` page and action answers 404.
+- **Never in production.** The app refuses to start with it on when `SITE_ENV=production`, and the production deploy fails if the Amplify `production` branch or app has it set (the deploy role needs `amplify:GetBranch` and `amplify:GetApp`).
+- Writes must come from the site itself (a missing or foreign `Origin` is refused), are rate-limited per network address (60 changes a minute, 20 uploads an hour), never overwrite a newer version, and are logged with a scrambled requester id. Pages are `no-store` and never indexed.
+
+**Turn it on for staging:**
+
+1. Amplify → `main` branch → Environment variables: `FEATURE_MANAGE_ROUTE=true` (and real `CLOUDINARY_*` values; `IMAGE_UPLOAD_TRANSPORT` stays unset, meaning `cloudinary`).
+2. **Run job** on `main` (not Redeploy). The flag is read at build time too: it raises the upload size limit for that build only.
+3. Recommended: Amplify → Hosting → Access control → password-protect the `main` branch. This needs no code and keeps strangers out of `/manage` on staging.
+
+To turn it off, remove the variable and run a new job.
+
+**Uploads:** JPG, PNG, WebP or AVIF, up to 10 MB; the server checks the file's contents, not its name. The host limits a request to about 6 MB, so the page shrinks larger photos in the browser first (long edge ≤ 3200 px). Without JavaScript, files over 4 MB may be refused. Images for post bodies are uploaded on **Manage → Images**, which gives the Markdown snippet to paste; uploads nothing uses are listed there and can be deleted.
+
+**Changes reach readers** within a minute: pages are refreshed on save, and the proxy's route gate (404/410/308) refreshes every 60 seconds.
 
 ## Reader accounts (feature 002 Release B)
 

@@ -3,17 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Progressive enhancement for HighlightSlider (FR-008, research.md R-30). Without it the slider
+ * Progressive enhancement for PictureNews (FR-008, research.md R-30). Without it the slider
  * still works through anchor links; with it, Previous/Next step relative to the visible slide,
  * the track responds to arrow keys and swipes (native scroll-snap), and changes are announced.
  */
-export function HighlightSliderControls({ count }: { count: number }) {
+export function PictureNewsControls({ count }: { count: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    const root = ref.current?.closest<HTMLElement>("[data-highlights]");
-    const track = root?.querySelector<HTMLElement>("[data-highlights-track]");
+    const root = ref.current?.closest<HTMLElement>("[data-picture-news]");
+    const track = root?.querySelector<HTMLElement>("[data-picture-news-track]");
     if (!root || !track) return;
     let current = 0;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -23,13 +23,13 @@ export function HighlightSliderControls({ count }: { count: number }) {
       setIndex(current);
     };
     const onClick = (event: MouseEvent) => {
-      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#highlight-"]');
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#picture-"]');
       if (!link || !root.contains(link)) return;
       event.preventDefault();
       const dir = link.dataset.dir;
       if (dir === "prev") go(current - 1);
       else if (dir === "next") go(current + 1);
-      else go(Number(link.getAttribute("href")?.slice("#highlight-".length)) - 1);
+      else go(Number(link.getAttribute("href")?.slice("#picture-".length)) - 1);
     };
     const onScroll = () => {
       current = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
@@ -48,7 +48,7 @@ export function HighlightSliderControls({ count }: { count: number }) {
     track.addEventListener("scroll", onScroll, { passive: true });
     track.addEventListener("keydown", onKey);
     track.tabIndex = 0;
-    track.setAttribute("aria-label", "Highlights. Use the arrow keys to move between stories.");
+    track.setAttribute("aria-label", "Picture News. Use the arrow keys to move between stories.");
     return () => {
       root.removeEventListener("click", onClick);
       track.removeEventListener("scroll", onScroll);
@@ -58,7 +58,7 @@ export function HighlightSliderControls({ count }: { count: number }) {
 
   return (
     <span ref={ref} aria-live="polite" className="sr-only">
-      {`Highlight ${index + 1} of ${count}`}
+      {`Picture ${index + 1} of ${count}`}
     </span>
   );
 }

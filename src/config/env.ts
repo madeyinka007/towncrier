@@ -50,11 +50,23 @@ export const serverEnvSchema = z
     APPLE_TEAM_ID: optionalNonEmpty,
     APPLE_KEY_ID: optionalNonEmpty,
     APPLE_PRIVATE_KEY: optionalNonEmpty,
+    // Feature 003 ------------------------------------------------------------------------------
+    /** The /manage route (constitution v4 §7.1). Read only through src/config/features.ts. */
+    FEATURE_MANAGE_ROUTE: booleanFlag,
+    /** `fake` stores nothing and is for CI/E2E only (research.md R-08). */
+    IMAGE_UPLOAD_TRANSPORT: z.enum(["cloudinary", "fake"]).default("cloudinary"),
   })
   .superRefine((value, ctx) => {
-    if (!value.FEATURE_READER_ACCOUNTS) return;
     const require = (key: keyof typeof value, message: string) =>
       ctx.addIssue({ code: "custom", path: [key], message });
+    // Feature 003: the open management route never runs in production (§7.1, §14.5).
+    if (value.SITE_ENV === "production" && value.FEATURE_MANAGE_ROUTE) {
+      require("FEATURE_MANAGE_ROUTE", "must be false in production");
+    }
+    if (value.SITE_ENV === "production" && value.IMAGE_UPLOAD_TRANSPORT === "fake") {
+      require("IMAGE_UPLOAD_TRANSPORT", "must be cloudinary in production");
+    }
+    if (!value.FEATURE_READER_ACCOUNTS) return;
     if (!value.AUTH_SECRET || value.AUTH_SECRET.length < 32) {
       require("AUTH_SECRET", "must be at least 32 characters when reader accounts are enabled");
     }

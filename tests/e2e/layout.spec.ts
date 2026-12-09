@@ -95,6 +95,27 @@ test.describe("US7 — site-wide header, menu and footer (feature 002)", () => {
     await expect(menu.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current");
   });
 
+  test("the menu lists exactly the five navigation sections, in order (feature 003 US1)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/");
+    const menu = page.getByRole("navigation", { name: "Primary" });
+    const sections = menu.locator('ul a[href^="/category/"]');
+    await expect(sections).toHaveText(SEED.navSections.map((s) => s.name));
+    for (const { name, slug } of SEED.navSections) {
+      await expect(menu.locator(`ul a[href="/category/${slug}"]`)).toHaveText(name);
+    }
+  });
+
+  test("every section has its own page, in the navigation or not (feature 003 US1)", async ({
+    request,
+  }) => {
+    for (const slug of [...SEED.navSections.map((s) => s.slug), ...SEED.otherSections]) {
+      expect((await request.get(`/category/${slug}`)).status(), slug).toBe(200);
+    }
+  });
+
   test("only configured social profiles render; none are configured by default (scenario 3)", async ({
     page,
   }) => {
