@@ -17,7 +17,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
   const nav = rows.filter((r) => r.inNav);
   return (
     <div className="flex flex-col gap-30">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <PageHeader title="Sections" newHref="/manage/categories/new" newLabel="New section" />
       <ListTable
         columns={["Section", "Address", "In navigation", "Posts"]}

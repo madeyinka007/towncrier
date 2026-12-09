@@ -22,7 +22,7 @@ export default async function EditCategoryPage({ params, searchParams }: Props) 
   const version = category.updatedAt.toISOString();
   return (
     <div className="flex max-w-[760px] flex-col gap-30">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <h1 className="type-article-title m-0 text-heading">{category.name}</h1>
       <CategoryForm
         action={saveCategoryAction}

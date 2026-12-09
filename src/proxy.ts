@@ -34,13 +34,14 @@ const GOOGLE_IMG_HOSTS = "https://*.google-analytics.com https://www.googletagma
 /** Sign-in hosts a POST to /auth/[provider] redirects to (constitution §11.2 v2.0.1, R-24). */
 export const SIGN_IN_FORM_HOSTS = "https://accounts.google.com https://appleid.apple.com";
 
-export function buildCsp(nonce: string, accounts = false): string {
+export function buildCsp(nonce: string, accounts = false, manage = false): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' ${GOOGLE_SCRIPT_HOSTS}${isDev() ? " 'unsafe-eval'" : ""}`,
     // Style attributes (next/image, next/font) cannot carry a nonce; scripts stay strict.
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' https://res.cloudinary.com data: ${GOOGLE_IMG_HOSTS}`,
+    // blob: only on /manage, for the preview of an image before upload (feature 003).
+    `img-src 'self' https://res.cloudinary.com data:${manage ? " blob:" : ""} ${GOOGLE_IMG_HOSTS}`,
     "font-src 'self'",
     `connect-src 'self' ${GOOGLE_CONNECT_HOSTS}`,
     "object-src 'none'",
@@ -199,7 +200,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   let csp: string | null = null;
   if (!isApi) {
     const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
-    csp = buildCsp(nonce, accounts);
+    csp = buildCsp(nonce, accounts, managePath);
     requestHeaders.set("x-nonce", nonce);
     // Lets the server-rendered header mark the current section without client JS (FR-002).
     requestHeaders.set("x-pathname", request.nextUrl.pathname);

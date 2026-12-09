@@ -68,6 +68,11 @@ describe("proxy: management route (feature 003)", () => {
     }
   });
 
+  it("allows blob: image previews on /manage only", () => {
+    expect(buildCsp("n")).not.toContain("blob:");
+    expect(buildCsp("n", false, true)).toMatch(/img-src [^;]*blob:/);
+  });
+
   it("serves /manage with no-store and noindex while the route is on", async () => {
     flags.manage = true;
     const response = await proxy(request("/manage/posts"));

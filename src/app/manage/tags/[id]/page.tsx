@@ -22,7 +22,7 @@ export default async function EditTagPage({ params, searchParams }: Props) {
   const version = tag.updatedAt.toISOString();
   return (
     <div className="flex max-w-[760px] flex-col gap-30">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <h1 className="type-article-title m-0 text-heading">{tag.name}</h1>
       <TagForm
         action={saveTagAction}

@@ -21,7 +21,7 @@ export default async function EditAuthorPage({ params, searchParams }: Props) {
   if (!author) notFound();
   return (
     <div className="flex max-w-[760px] flex-col gap-30">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <h1 className="type-article-title m-0 text-heading">{author.name}</h1>
       <AuthorForm
         action={saveAuthorAction}

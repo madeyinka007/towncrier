@@ -43,7 +43,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
   return (
     <div className="grid gap-40 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="flex min-w-0 flex-col gap-24">
-        <SavedNotice show={firstParam(search.saved) === "1"} />
+        <SavedNotice show={Boolean(firstParam(search.saved))} />
         <h1 className="type-article-title m-0 text-heading">{post.title}</h1>
         <p className="type-label m-0 text-meta">
           {STATUS_LABEL[post.display]}

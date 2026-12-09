@@ -20,8 +20,16 @@ import {
   tagInput,
   topicInput,
 } from "@/server/services/taxonomy-schemas";
+import { uploadAndRecord } from "@/server/services/images";
 import type { ActionState } from "./guard";
-import { runManageAction, text, zodFieldErrors, type ManageResult } from "./run";
+import {
+  hasFile,
+  resolveImage,
+  runManageAction,
+  text,
+  zodFieldErrors,
+  type ManageResult,
+} from "./run";
 
 /**
  * Category, tag, topic and author Server Actions for /manage (feature 003 contracts/server-actions.md,
@@ -62,31 +70,38 @@ const confirmed = (form: FormData, word: string): ActionState | null =>
 // ---- Categories -----------------------------------------------------------------------------
 
 export async function saveCategoryAction(_prev: unknown, form: FormData): Promise<ActionState> {
-  return runManageAction("save_category", form, async (ctx) => {
-    const parsed = categoryInput.safeParse({
-      name: text(form, "name"),
-      slug: optional(form, "slug"),
-      description: text(form, "description"),
-      navOrder: optional(form, "navOrder"),
-      inNav: form.getAll("inNav").at(-1) === "true",
-      seoTitle: text(form, "seoTitle"),
-      seoDescription: text(form, "seoDescription"),
-    });
-    if (!parsed.success) return { ok: false, errors: zodFieldErrors(parsed.error.issues) };
-    const d = parsed.data;
-    const outcome = await saveCategory(
-      {
-        ...d,
-        description: orNull(d.description),
-        seoTitle: orNull(d.seoTitle),
-        seoDescription: orNull(d.seoDescription),
-        ogImagePublicId: undefined,
-      },
-      target(form),
-      ctx,
-    );
-    return to("category", "/manage/categories")(outcome);
-  });
+  return runManageAction(
+    "save_category",
+    form,
+    async (ctx) => {
+      const ogImage = await resolveImage(form, "ogImage", (bytes) => uploadAndRecord(bytes, ctx));
+      if ("error" in ogImage) return ogImage.error;
+      const parsed = categoryInput.safeParse({
+        name: text(form, "name"),
+        slug: optional(form, "slug"),
+        description: text(form, "description"),
+        navOrder: optional(form, "navOrder"),
+        inNav: form.getAll("inNav").at(-1) === "true",
+        seoTitle: text(form, "seoTitle"),
+        seoDescription: text(form, "seoDescription"),
+      });
+      if (!parsed.success) return { ok: false, errors: zodFieldErrors(parsed.error.issues) };
+      const d = parsed.data;
+      const outcome = await saveCategory(
+        {
+          ...d,
+          description: orNull(d.description),
+          seoTitle: orNull(d.seoTitle),
+          seoDescription: orNull(d.seoDescription),
+          ogImagePublicId: orNull(ogImage.publicId),
+        },
+        target(form),
+        ctx,
+      );
+      return to("category", "/manage/categories")(outcome);
+    },
+    { upload: hasFile(form, "ogImage") },
+  );
 }
 
 export async function reorderNavigationAction(
@@ -193,27 +208,34 @@ export async function deleteTopicAction(_prev: unknown, form: FormData): Promise
 // ---- Authors --------------------------------------------------------------------------------
 
 export async function saveAuthorAction(_prev: unknown, form: FormData): Promise<ActionState> {
-  return runManageAction("save_author", form, async (ctx) => {
-    const parsed = authorInput.safeParse({
-      name: text(form, "name"),
-      slug: optional(form, "slug"),
-      role: text(form, "role"),
-      bio: text(form, "bio"),
-      joinedYear: optional(form, "joinedYear"),
-    });
-    if (!parsed.success) return { ok: false, errors: zodFieldErrors(parsed.error.issues) };
-    const d = parsed.data;
-    const outcome = await saveAuthor(
-      {
-        ...d,
-        role: orNull(d.role),
-        bio: orNull(d.bio),
-        joinedYear: orNull(d.joinedYear),
-        avatarPublicId: undefined,
-      },
-      target(form),
-      ctx,
-    );
-    return to("author", "/manage/authors")(outcome);
-  });
+  return runManageAction(
+    "save_author",
+    form,
+    async (ctx) => {
+      const photo = await resolveImage(form, "photo", (bytes) => uploadAndRecord(bytes, ctx));
+      if ("error" in photo) return photo.error;
+      const parsed = authorInput.safeParse({
+        name: text(form, "name"),
+        slug: optional(form, "slug"),
+        role: text(form, "role"),
+        bio: text(form, "bio"),
+        joinedYear: optional(form, "joinedYear"),
+      });
+      if (!parsed.success) return { ok: false, errors: zodFieldErrors(parsed.error.issues) };
+      const d = parsed.data;
+      const outcome = await saveAuthor(
+        {
+          ...d,
+          role: orNull(d.role),
+          bio: orNull(d.bio),
+          joinedYear: orNull(d.joinedYear),
+          avatarPublicId: orNull(photo.publicId),
+        },
+        target(form),
+        ctx,
+      );
+      return to("author", "/manage/authors")(outcome);
+    },
+    { upload: hasFile(form, "photo") },
+  );
 }

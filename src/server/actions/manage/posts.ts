@@ -13,8 +13,16 @@ import {
   unpublishPost,
 } from "@/server/services/publishing";
 import { postFrontMatter, type PostFrontMatter } from "@/server/services/publishing-schemas";
+import { uploadAndRecord } from "@/server/services/images";
 import type { ActionState } from "./guard";
-import { runManageAction, text, zodFieldErrors, type ManageResult } from "./run";
+import {
+  hasFile,
+  resolveImage,
+  runManageAction,
+  text,
+  zodFieldErrors,
+  type ManageResult,
+} from "./run";
 
 /**
  * Post Server Actions for /manage (feature 003 contracts/server-actions.md, US2). Each runs the
@@ -48,9 +56,8 @@ async function requirePost(id: string): Promise<ManagePost> {
 function frontMatterFrom(
   form: FormData,
   featured: boolean,
-  imageOverride?: string,
+  image: string | undefined,
 ): { ok: true; fm: PostFrontMatter; body: string } | { ok: false; errors: Record<string, string> } {
-  const image = imageOverride ?? optional(text(form, "image"));
   const parsed = postFrontMatter.safeParse({
     title: text(form, "title"),
     slug: optional(text(form, "slug")),
@@ -109,7 +116,10 @@ export async function savePost(_prev: unknown, form: FormData): Promise<ActionSt
     async (ctx) => {
       const id = text(form, "id");
       const current = id ? await requirePost(id) : null;
-      const parsed = frontMatterFrom(form, current?.isFeatured ?? false);
+      // US4: upload first; a failed upload keeps everything the editor typed.
+      const image = await resolveImage(form, "image", (bytes) => uploadAndRecord(bytes, ctx));
+      if ("error" in image) return image.error;
+      const parsed = frontMatterFrom(form, current?.isFeatured ?? false, image.publicId);
       if (!parsed.ok) return { ok: false, errors: parsed.errors };
       const fm = current ? { ...parsed.fm, slug: current.slug } : parsed.fm;
       // Fields the form doesn't edit are kept.
@@ -121,7 +131,7 @@ export async function savePost(_prev: unknown, form: FormData): Promise<ActionSt
         await savePostContent({ id: current?.id, frontMatter: fm, body: parsed.body }, ctx),
       );
     },
-    { fieldNames: FIELDS },
+    { fieldNames: FIELDS, upload: hasFile(form, "image") },
   );
 }
 

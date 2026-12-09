@@ -8,6 +8,7 @@ import {
   SubmitButton,
   type ManageActionState,
 } from "./ActionForm";
+import { ImageField } from "./ImageField";
 
 type Action = (state: ManageActionState, form: FormData) => Promise<ManageActionState>;
 type Option = { value: string; label: string };
@@ -36,6 +37,7 @@ export function CategoryForm({
     inNav?: boolean;
     seoTitle?: string | null;
     seoDescription?: string | null;
+    ogImagePublicId?: string | null;
   };
 }) {
   return (
@@ -70,6 +72,11 @@ export function CategoryForm({
         label="Search description"
         initial={category.seoDescription}
         maxLength={160}
+      />
+      <ImageField
+        name="ogImage"
+        label="Share image (social previews)"
+        current={category.ogImagePublicId}
       />
       <SubmitButton>{category.id ? "Save changes" : "Create section"}</SubmitButton>
     </ManageForm>
@@ -253,7 +260,6 @@ export function TopicForm({
 export function AuthorForm({
   action,
   author,
-  photoField,
 }: {
   action: Action;
   author: {
@@ -264,9 +270,8 @@ export function AuthorForm({
     role?: string | null;
     bio?: string | null;
     joinedYear?: number | null;
+    avatarPublicId?: string | null;
   };
-  /** US4 adds the photo upload field. */
-  photoField?: React.ReactNode;
 }) {
   return (
     <ManageForm action={action} label="Author details">
@@ -287,7 +292,7 @@ export function AuthorForm({
         type="number"
         initial={author.joinedYear ? String(author.joinedYear) : undefined}
       />
-      {photoField}
+      <ImageField name="photo" label="Photo" current={author.avatarPublicId} />
       <SubmitButton>{author.id ? "Save changes" : "Create author"}</SubmitButton>
     </ManageForm>
   );

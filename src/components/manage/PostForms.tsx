@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { Field, ManageForm, Select, SubmitButton, type ManageActionState } from "./ActionForm";
+import { ImageField } from "./ImageField";
 
 type Action = (state: ManageActionState, form: FormData) => Promise<ManageActionState>;
 type Option = { value: string; label: string };
@@ -30,14 +31,11 @@ export function PostForm({
   post,
   categories,
   authors,
-  imageField,
 }: {
   action: Action;
   post: PostFormValues;
   categories: Option[];
   authors: Option[];
-  /** US4 replaces the public_id input with an upload field. */
-  imageField?: React.ReactNode;
 }) {
   const isNew = !post.id;
   return (
@@ -107,17 +105,13 @@ export function PostForm({
         initial={post.topics}
         hint="Comma-separated names of existing topics."
       />
-      {imageField ?? (
-        <>
-          <Field
-            name="image"
-            label="Featured image (Cloudinary public ID)"
-            initial={post.image}
-            maxLength={255}
-          />
-          <Field name="imageAlt" label="Image alt text" initial={post.imageAlt} maxLength={200} />
-        </>
-      )}
+      <ImageField
+        name="image"
+        label="Featured image"
+        current={post.image}
+        altName="imageAlt"
+        altInitial={post.imageAlt}
+      />
       <Field name="leadCaption" label="Image caption" initial={post.leadCaption} maxLength={250} />
       <Field
         name="seoTitle"

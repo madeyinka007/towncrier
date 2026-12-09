@@ -26,7 +26,7 @@ export default async function CommentsPage({ searchParams }: Props) {
   const rows = await listManageComments(status);
   return (
     <div className="flex flex-col gap-24">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <h1 className="type-article-title m-0 text-heading">Comments</h1>
       <nav aria-label="Comment status" className="flex flex-wrap gap-16">
         {COMMENT_STATUSES.map((s) => (

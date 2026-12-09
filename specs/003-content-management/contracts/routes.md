@@ -33,7 +33,7 @@
 | `/manage/images` | Upload form that returns a Markdown snippet; list of uploads not used by any item | `uploadBodyImage`, `deleteOrphanImage` |
 | `/manage/changes` | The 100 most recent `content_changes` rows; `?entity=&id=` for one item's history | — |
 
-**Notices**: after a successful save the action redirects to the item with `?saved=1`, and the
+**Notices**: after a successful save the action redirects to the item with `?saved=<token>` (unique per save, so the page always re-renders with the new version), and the
 page shows "Saved. Readers will see the change within a minute."
 
 ## Public routes that change

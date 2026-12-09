@@ -27,7 +27,7 @@ Each action runs these steps in order and stops at the first failure.
      exists." } }`.
    - `ValidationError` returns the field errors.
 7. **On success:** call `updateTag(tag)` for each tag in `Outcome.tags`, then `redirect()` to the
-   item with `?saved=1`.
+   item with `?saved=<token>` (unique per save, so the page always re-renders with the new version).
 
 **Return type**:
 

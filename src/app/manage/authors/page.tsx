@@ -14,7 +14,7 @@ export default async function AuthorsPage({ searchParams }: Props) {
   const [rows, search] = await Promise.all([listManageAuthors(), searchParams]);
   return (
     <div className="flex flex-col gap-24">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <PageHeader title="Authors" newHref="/manage/authors/new" newLabel="New author" />
       <ListTable
         columns={["Author", "Role", "Address", "Posts"]}

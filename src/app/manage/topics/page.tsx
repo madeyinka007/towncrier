@@ -14,7 +14,7 @@ export default async function TopicsPage({ searchParams }: Props) {
   const [rows, search] = await Promise.all([listManageTopics(), searchParams]);
   return (
     <div className="flex flex-col gap-24">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <PageHeader title="Topics" newHref="/manage/topics/new" newLabel="New topic" />
       <ListTable
         columns={["Topic", "Address", "Featured", "Posts"]}

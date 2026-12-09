@@ -39,6 +39,47 @@ export function versionOf(form: FormData): Date | undefined {
   return Number.isNaN(date.getTime()) ? new Date(0) : date;
 }
 
+/** A non-empty uploaded file in the form, as bytes, or null. */
+export async function fileBytes(form: FormData, key: string): Promise<Uint8Array | null> {
+  const value = form.get(key);
+  if (!(value instanceof File) || value.size === 0) return null;
+  return new Uint8Array(await value.arrayBuffer());
+}
+
+export function hasFile(form: FormData, ...keys: string[]): boolean {
+  return keys.some((key) => {
+    const value = form.get(key);
+    return value instanceof File && value.size > 0;
+  });
+}
+
+/**
+ * Uploads a file field if present (feature 003 US4). Returns the new public_id, the existing one
+ * from `${key}Current`, or an error state that keeps the editor's other values.
+ */
+export async function resolveImage(
+  form: FormData,
+  key: string,
+  upload: (bytes: Uint8Array) => Promise<string>,
+): Promise<{ publicId: string | undefined } | { error: ActionState }> {
+  const bytes = await fileBytes(form, key);
+  const current = text(form, `${key}Current`) || undefined;
+  if (!bytes) return { publicId: current };
+  try {
+    return { publicId: await upload(bytes) };
+  } catch (error) {
+    const reason =
+      error instanceof Error && error.name === "ImageRejectedError"
+        ? error.message
+        : "Upload failed. Your other changes are kept; try again.";
+    logger.warn("manage.upload_failed", {
+      field: key,
+      rejected: error instanceof Error && error.name === "ImageRejectedError",
+    });
+    return { error: { ok: false, errors: { [key]: reason }, values: formValues(form) } };
+  }
+}
+
 export interface ManageResult {
   /** Cache tags to expire (Outcome.tags). */
   tags: string[];
@@ -79,8 +120,10 @@ export async function runManageAction(
     id: result.id,
     ip_hash: ipHash,
   });
+  // A new URL each time, so the page re-renders with the new version (a same-URL redirect
+  // could keep the old one and make the next action on the page look stale).
   const join = result.redirectTo.includes("?") ? "&" : "?";
-  redirect(`${result.redirectTo}${join}saved=1`);
+  redirect(`${result.redirectTo}${join}saved=${Date.now().toString(36)}`);
 }
 
 const UNEXPECTED = "Something went wrong. Your changes were not saved; try again.";

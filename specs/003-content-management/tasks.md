@@ -214,9 +214,9 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 4
 
-- [ ] T048 [P] [US4] Unit tests in src/lib/image-format.test.ts: JPEG, PNG, WebP and AVIF signatures are detected. Text, HTML, GIF, SVG, PDF, a renamed `.jpg` text file, and empty or truncated input are rejected
-- [ ] T049 [P] [US4] Unit tests in src/config/env.test.ts: `IMAGE_UPLOAD_TRANSPORT=fake` is rejected when `SITE_ENV=production`; the default is `cloudinary`
-- [ ] T050 [P] [US4] E2E tests in tests/e2e/manage.spec.ts (uploads, fake transport):
+- [X] T048 [P] [US4] Unit tests in src/lib/image-format.test.ts: JPEG, PNG, WebP and AVIF signatures are detected. Text, HTML, GIF, SVG, PDF, a renamed `.jpg` text file, and empty or truncated input are rejected
+- [X] T049 [P] [US4] Unit tests in src/config/env.test.ts: `IMAGE_UPLOAD_TRANSPORT=fake` is rejected when `SITE_ENV=production`; the default is `cloudinary`
+- [X] T050 [P] [US4] E2E tests in tests/e2e/manage.spec.ts (uploads, fake transport):
   - a post featured image upload, publish, and the article shows the image;
   - a renamed `.txt` is refused;
   - a 12 MB PNG is refused for size;
@@ -226,32 +226,32 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Implementation for User Story 4
 
-- [ ] T051 [P] [US4] Create src/lib/image-format.ts `detectImageFormat(bytes: Uint8Array)` → `"jpg" | "png" | "webp" | "avif" | null` from the first bytes (research R-08). It enforces data-model.md `Upload.file` (format part)
-- [ ] T052 [P] [US4] Add `IMAGE_UPLOAD_TRANSPORT` (`cloudinary` | `fake`, default `cloudinary`, refinement rejecting `fake` in production) to src/config/env.ts and .env.example (contracts/config.md)
-- [ ] T053 [US4] Extend src/server/integrations/cloudinary.ts:
+- [X] T051 [P] [US4] Create src/lib/image-format.ts `detectImageFormat(bytes: Uint8Array)` → `"jpg" | "png" | "webp" | "avif" | null` from the first bytes (research R-08). It enforces data-model.md `Upload.file` (format part)
+- [X] T052 [P] [US4] Add `IMAGE_UPLOAD_TRANSPORT` (`cloudinary` | `fake`, default `cloudinary`, refinement rejecting `fake` in production) to src/config/env.ts and .env.example (contracts/config.md)
+- [X] T053 [US4] Extend src/server/integrations/cloudinary.ts:
   - `uploadImageBuffer(bytes, { hint? })`: a signed `upload_stream` into `towncrier/{SITE_ENV}/` with `allowed_formats`, `overwrite: false` and a 10 s timeout. It checks data-model.md `Upload.file` (≤ 10 MB and `detectImageFormat`) before any network call;
   - `destroyImage(publicId)`;
   - the `fake` transport: no network call, returns `towncrier/{env}/fake-<sha256 prefix>`.
 
   The SDK is still imported only here (§4.6)
-- [ ] T054 [US4] Add the flag-dependent body limits to next.config.ts: `experimental.serverActions.bodySizeLimit` and `experimental.proxyClientMaxBodySize` are `"11mb"` only when `process.env.FEATURE_MANAGE_ROUTE === "true"` at build time; otherwise the defaults (research R-09)
-- [ ] T055 [P] [US4] Create src/components/manage/ImageField.tsx (Client Component):
+- [X] T054 [US4] Add the flag-dependent body limits to next.config.ts: `experimental.serverActions.bodySizeLimit` and `experimental.proxyClientMaxBodySize` are `"11mb"` only when `process.env.FEATURE_MANAGE_ROUTE === "true"` at build time; otherwise the defaults (research R-09)
+- [X] T055 [P] [US4] Create src/components/manage/ImageField.tsx (Client Component):
   - a file input with an accept list for JPG, PNG, WebP and AVIF;
   - a preview;
   - an alt-text input enforcing data-model.md `Upload.alt`;
   - for a file over 4 MB, resize in the browser (`createImageBitmap` and canvas, long edge ≤ 3200 px, JPEG quality 0.9, or WebP for PNG with transparency) and replace the input's file via `DataTransfer` before submit;
   - a visible note that files over 4 MB need JavaScript (research R-09)
-- [ ] T056 [US4] Create src/server/services/images.ts with:
+- [X] T056 [US4] Create src/server/services/images.ts with:
   - `uploadForBody(bytes, alt, ctx)`, which records an `upload` change with `entity_id` = `public_id` (data-model.md `content_changes.entity_id`) and returns the `![alt](cloudinary:public_id)` snippet;
   - `listOrphanImages()`: uploads not referenced by any post featured or OG image, category OG image, author avatar or post body;
   - `deleteOrphan(publicId, ctx)`, refused if the image is now referenced
-- [ ] T057 [US4] Wire file fields into src/server/actions/manage/posts.ts (`savePost` `image`), src/server/actions/manage/taxonomy.ts (`saveCategory` `ogImage`, `saveAuthor` `photo`) and new src/server/actions/manage/images.ts (`uploadBodyImage`, `deleteOrphanImage`):
+- [X] T057 [US4] Wire file fields into src/server/actions/manage/posts.ts (`savePost` `image`), src/server/actions/manage/taxonomy.ts (`saveCategory` `ogImage`, `saveAuthor` `photo`) and new src/server/actions/manage/images.ts (`uploadBodyImage`, `deleteOrphanImage`):
   - use the `manage_upload` limit;
   - upload before the save transaction;
   - on upload failure return the contracts/server-actions.md error with `values` kept;
   - require alt text where the image is shown to readers;
   - record the `upload` change
-- [ ] T058 [US4] Replace the `public_id` text inputs with `ImageField` in the post, category and author forms (T033, T046). Create src/app/manage/images/page.tsx with the body-image upload form (showing the snippet to copy) and the orphan list with Delete
+- [X] T058 [US4] Replace the `public_id` text inputs with `ImageField` in the post, category and author forms (T033, T046). Create src/app/manage/images/page.tsx with the body-image upload form (showing the snippet to copy) and the orphan list with Delete
 
 **Checkpoint**: The complete editor workflow runs without a terminal (SC-001).
 

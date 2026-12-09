@@ -20,7 +20,7 @@ export default async function TagsPage({ searchParams }: Props) {
     `/manage/tags?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`;
   return (
     <div className="flex flex-col gap-24">
-      <SavedNotice show={firstParam(search.saved) === "1"} />
+      <SavedNotice show={Boolean(firstParam(search.saved))} />
       <PageHeader title="Tags" newHref="/manage/tags/new" newLabel="New tag" />
       <form method="get" aria-label="Find tags" className="flex items-end gap-12">
         <div className="flex flex-col gap-6">
