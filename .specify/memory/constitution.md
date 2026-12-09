@@ -1,41 +1,44 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 2.0.2 → 3.0.0
-Bump rationale: MAJOR. The project owner chose AWS Amplify Hosting and Neon PostgreSQL for
-staging and production. Amplify builds from source per branch and cannot run the Docker image,
-so the "promote one immutable image, never rebuild" rule (§13.4) is redefined, the runtime moves
-from Node.js 26 to Node.js 24 (the newest Amplify supports), and §11.5 / §11.7 gain hosting-
-specific allowances. Redefining a deployment rule and the stack (§3.1) is backward-incompatible.
+Version change: 3.0.0 → 4.0.0
+Bump rationale: MAJOR. Feature 003 (specs/003-content-management) adds a web route for managing
+editorial content and uploading images. §7.1 ("no public HTTP endpoint that creates, edits,
+publishes or deletes editorial content") and the §1.3 exclusion of a web admin UI are redefined,
+which is backward-incompatible. The owner chose no sign-in for the route for now, so §15.1 (no
+editor or admin login) is unchanged; instead the route is off by default, never enabled in
+production, rate-limited and logged. The section list also changes (Branding removed; Opinion,
+Community, Editorial and Gallery added; five navigation sections).
 
 Modified sections:
-  - §1.2 Non-functional: Docker-based local development; Amplify + Neon hosting.
-  - §3.1 Mandated stack: Runtime Node.js 24 LTS; new Hosting row (AWS Amplify Hosting, SSR);
-    Database row names Neon; Containers row scoped to local development and CI.
-  - §11.5 Secrets: runtime secrets may be written to `.env.production` inside the Amplify build
-    only (Amplify does not pass environment variables to the SSR runtime).
-  - §11.7 Database security: the database may be reached over a managed provider's public TLS
-    endpoint when the host has no fixed egress IPs; backups via Neon point-in-time restore.
-  - §13 title and §13.1: the Dockerfile stays for local development, CI and portability.
-  - §13.3 Environments: Amplify branches `main` (staging) and `production`.
-  - §13.4 Deployment: same Git SHA (not image) promoted; migrations, Amplify build, health
-    check, redeploy-previous rollback; pooled vs direct Neon endpoints; no Amplify APIs in
-    application code.
-  - §14.4 CI job 11: the image is built as a portability check and no longer pushed.
-  - §14.5 CD: production deploys the tagged SHA through the `production` Amplify branch.
+  - §1.2 Pages: adds the management route `/manage/**` (not indexable, never in production).
+    Navigation categories: Politics, Leadership, Policies, Opinion, Editorial; other sections
+    Business, Community, Gallery.
+  - §1.3 Out of scope: a web admin panel or CMS UI stays out of scope except the §7.1 management
+    route; the excluded "Opinions" design block does not exclude an Opinion category.
+  - Principle IV: the management route may use plain layouts built from tokens.
+  - §6.2 Data model: adds `content_changes` (management change log).
+  - §6.6 Seed data: eight categories, five in navigation.
+  - §7.1 Content management: operator scripts plus the management route and its rules.
+  - §9.4 Robots: disallow `/manage`; never in the sitemap.
+  - §10.3 Budgets: the management route is exempt from public-page budgets but adds nothing to
+    public bundles.
+  - §11.3 CSRF: management mutations are Server Actions with the Origin/Host check.
+  - §11.6 Cloudinary: signed server-side uploads from the management route are allowed.
+  - §14.5 CD: the production deploy refuses a release with the management route enabled.
 
 Added sections: none. Removed sections: none.
 
 Templates requiring updates:
-  - .specify/templates/*                  ✅ no edit needed
-  - .github/workflows/deploy.yml, ci.yml  ⚠ follow-up: replace SSH rollout with Amplify jobs
-  - scripts/deploy/rollout.sh             ⚠ follow-up: replace with an Amplify version
-  - amplify.yml                           ⚠ follow-up: add
-  - .nvmrc, package.json engines, Dockerfile, CI node-version  ⚠ follow-up: Node 24
-  - docs/operations.md, README.md         ⚠ follow-up: Amplify + Neon setup and releases
-  - specs/002-site-redesign/plan.md       ⚠ follow-up: note the hosting change
+  - .specify/templates/*                     ✅ no edit needed
+  - src/server/db/seed.ts                    ⚠ follow-up (feature 003): eight categories
+  - scripts/ci/check-category-literals.sh    ⚠ follow-up (feature 003): new seeded slugs
+  - scripts/ci/check-launch.sh               ⚠ follow-up (feature 003): refuse the route in production
+  - src/app/robots.ts                        ⚠ follow-up (feature 003): disallow /manage
+  - specs/003-content-management/spec.md     ✅ written against this version
 
-Deferred TODOs: none.
+Deferred TODOs: editor sign-in for the management route (needs a §15.1 amendment) before it can
+be used in production.
 -->
 
 # Towncrier Constitution
@@ -82,11 +85,13 @@ without architectural rewrites.
 | Sign-in | `/sign-in` | No (`noindex, nofollow`) |
 | Reader account (saved articles, following, settings) | `/account/**` | No (`noindex, nofollow`) |
 | Search results | `/search?q=…` | No (`noindex, follow`) |
+| Content management (§7.1) | `/manage/**` (only where enabled; never in production) | No (`noindex, nofollow`) |
 | XML sitemap | `/sitemap.xml` | n/a (machine-readable) |
 | Robots file | `/robots.txt` | n/a (machine-readable) |
 
-**Primary navigation categories** (seed data, see Principle III): Politics, Business, Policies,
-Leadership, Branding.
+**Primary navigation categories** (seed data, see Principle III): Politics, Leadership, Policies,
+Opinion, Editorial. **Other categories** (own pages, not in the navigation): Business, Community,
+Gallery.
 
 **Reader features:** search, social sharing, post likes, post view counts, comments, newsletter
 subscription, tags and topics, optional reader accounts (Principle VI) with saved articles and
@@ -101,13 +106,15 @@ Git-based CI/CD.
 - Any account or sign-in other than the optional reader accounts of Principle VI: passwords,
   roles or permissions, editor or admin login, and identity providers other than an emailed
   sign-in link, Google and Apple.
-- A web-based admin panel or CMS UI. (Editorial content is managed per §7.1.)
+- A web-based admin panel or CMS UI, other than the management route of §7.1. (Editorial content
+  is managed per §7.1.)
 - Multi-tenancy, multiple sites or multiple languages.
 - Reader-uploaded media of any kind.
 - Advertising, paywalls, subscriptions with payment, or public reader profiles.
 - Any page not listed in §1.2.
 - Design-system blocks that serve features outside §1.2 (e.g. the reference design's ad banner,
-  Opinions and lock icon). Components are adopted only for in-scope pages. The Community block
+  Opinions and lock icon). Components are adopted only for in-scope pages. The Opinions *block*
+  is excluded; an Opinion *category* is in scope like any other category. The Community block
   (newest stories from an editor-chosen category) and the Login link are in scope.
 - Sending newsletter or marketing emails. The platform collects subscriptions; delivery is a
   separate concern. The only email the platform sends is the transactional sign-in link (§8.8).
@@ -195,6 +202,9 @@ supplied design system is the visual source of truth.
 - New visual patterns not present in the design system MUST be composed from its tokens and
   MUST be approved in the PR that introduces them.
 - Dark mode MUST NOT be introduced. The design system defines a single light theme.
+- The management route (§7.1) is a working tool, not a reader page: it MUST use the design
+  tokens, MAY use plain form and table layouts without per-PR design approval, and its patterns
+  MUST NOT be reused on public pages.
 
 **Verify:** Token-usage rules in §5.2 are lint-enforced; visual PRs include before/after
 screenshots at mobile and desktop widths.
@@ -410,7 +420,7 @@ New top-level folders under `src/` require a plan-level justification.
   listings, related, previous/next, sitemap) MUST use the `editorial` profile (stale 5 min,
   revalidate 10 min, expire 1 day) so §7.2's 15-minute rule holds without a scheduler. A lookup
   that finds nothing MUST use `seconds`, so a miss is never pinned.
-- Content changes made via operator scripts (§7.1) MUST invalidate affected tags through the
+- Content changes made via operator scripts or the management route (§7.1) MUST invalidate affected tags through the
   authenticated revalidation endpoint or script. Caches are invalidated by tag, never by
   redeploy.
 - Per-visitor and per-reader data (has this visitor liked this post; is the reader signed in;
@@ -598,6 +608,10 @@ Required tables (names are normative; columns listed are the minimum):
 | `follows` | Followed topics and authors | `account_id` FK `ON DELETE CASCADE`, `topic_id` NULL, `author_id` NULL, exactly one set; UNIQUE per account and target, `created_at` |
 | `tips` | Reader tips for the newsroom | `id`, `message` (10–5000), `name` NULL, `contact_email` NULL, `author_id` NULL FK, `source`, `ip_hash`, `status` (`new`, `read`, `spam`), `created_at` |
 
+Feature 003 adds `content_changes` (`id`, `entity`, `entity_id`, `action`, `summary`,
+`ip_hash`, `created_at`): one row per change made on the management route, kept at least 90
+days.
+
 Feature 002 also adds: `posts.standfirst` NULL and `posts.lead_caption` NULL; `authors.role` NULL
 and `authors.joined_year` NULL; `topics.key_post_id` NULL FK; and a single-row editor setting for
 the Community category.
@@ -650,23 +664,41 @@ rows MUST justify the missing index in its PR.
 
 ### 6.6 Seed data
 
-`src/server/db/seed.ts` MUST be idempotent (upsert by slug) and seed: the five navigation
-categories (Politics, Business, Policies, Leadership, Branding) with `nav_order` 1–5, at least one
+`src/server/db/seed.ts` MUST be idempotent (upsert by slug) and seed: the eight categories, with
+the five navigation categories (Politics, Leadership, Policies, Opinion, Editorial) at `nav_order`
+1–5 and `in_nav` true, and Business, Community and Gallery with `in_nav` false; at least one
 author, and sample posts for local development only. Production seeding MUST be limited to
 categories.
 
 ## 7. Content Publishing Standards
 
-### 7.1 Content management without a CMS
+### 7.1 Content management
 
-- Editorial content (posts, authors, categories, tags, topics) is managed by **operator scripts**
-  in `scripts/`, run by people who hold database credentials. Typical flows: import a Markdown
-  file with YAML front-matter as a post, publish or unpublish, upload a featured image to
-  Cloudinary, moderate comments.
-- There MUST NOT be any public HTTP endpoint that creates, edits, publishes or deletes editorial
-  content.
-- Every operator script MUST validate its input with the same Zod schemas the app uses, run in a
-  transaction, print a summary of changes, and trigger cache revalidation for affected tags.
+Editorial content (posts, authors, categories, tags, topics, comment moderation) is managed in
+two ways, which MUST share the same service functions and Zod schemas:
+
+**Operator scripts** in `scripts/`, run by people who hold database credentials. Typical flows:
+import a Markdown file with YAML front-matter as a post, publish or unpublish, upload a featured
+image to Cloudinary, moderate comments.
+
+**The management route** `/manage/**` (feature 003):
+
+- It is off unless the server flag `FEATURE_MANAGE_ROUTE` is true for that environment. While
+  off, every `/manage` page and action MUST answer 404 and change nothing.
+- It MUST NOT be enabled in production. The production deploy MUST refuse a release whose
+  production configuration enables it. It has no sign-in (owner decision, 2026-12-09); adding
+  one requires amending §15.1 first.
+- Changes are made only through Server Actions under `/manage`; no other HTTP endpoint may
+  create, edit, publish or delete editorial content.
+- Every change MUST be rate-limited (§11.4), validated, run in a transaction, recorded in
+  `content_changes`, refuse to overwrite a record changed since it was loaded, and trigger
+  cache revalidation for affected tags.
+- `/manage` responses are dynamic, `Cache-Control: private, no-store`, `noindex, nofollow`, and
+  never linked from public pages.
+
+Both ways: every change MUST validate input with the same Zod schemas the app uses, run in a
+transaction, report what changed, and trigger cache revalidation for affected tags.
+
 - Drizzle Studio MAY be used locally for inspection. It MUST NOT be exposed on any network.
 
 ### 7.2 Publication rules
@@ -843,11 +875,12 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 - `src/app/sitemap.ts` generates `/sitemap.xml` from the database: homepage, privacy policy,
   Terms of Use, every category, topic, tag and author with at least one published post (and
   their paginated pages), and every published article with `lastModified` = `updated_at`.
-  Drafts, scheduled, archived, empty archives, search, sign-in and account URLs MUST be excluded.
+  Drafts, scheduled, archived, empty archives, search, sign-in, account and `/manage` URLs MUST
+  be excluded.
 - If published posts exceed 45,000, the sitemap MUST be split with `generateSitemaps`.
 - The sitemap is cached and revalidated with the `posts` tag.
 - `src/app/robots.ts` allows all user agents, disallows `/api/`, `/search`, `/sign-in`,
-  `/account` and `/auth/`, and references the
+  `/account`, `/auth/` and `/manage`, and references the
   sitemap URL. Non-production environments MUST return `Disallow: /` and send
   `X-Robots-Tag: noindex` on every response.
 
@@ -903,6 +936,8 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 
 - Third-party scripts other than GA4 MUST NOT be loaded. GA4 loads with `afterInteractive` or a
   later strategy.
+- The budgets apply to public pages. `/manage/**` is exempt from the Lighthouse and per-route
+  bundle budgets, but MUST NOT add JavaScript or CSS to any public page's first load.
 - Web Vitals are reported to GA4 via `useReportWebVitals`.
 
 ### 10.4 Logging and monitoring
@@ -943,7 +978,7 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 ### 11.3 CSRF
 
 - Reader sessions (Principle VI) are the only authenticated sessions. Server Actions rely on
-  Next.js's built-in Origin/Host check. Mutating POST Route Handlers MUST reject requests
+  Next.js's built-in Origin/Host check; this includes every `/manage` action (§7.1). Mutating POST Route Handlers MUST reject requests
   whose `Origin` does not match `NEXT_PUBLIC_SITE_URL`, with one named exception: Apple's OAuth
   `form_post` callback. OAuth provider callbacks reached by a GET redirect (Google) carry no
   `Origin` header; they are validated by `state`, PKCE and `nonce` instead. OAuth flows MUST
@@ -988,10 +1023,11 @@ adds a cookie, a tracker or a new stored personal field MUST update this page in
 
 ### 11.6 Cloudinary
 
-- Uploads happen only from operator scripts, server-side, using signed uploads with the API
-  secret. Unsigned upload presets MUST NOT exist on the Cloudinary account. The browser never
-  uploads.
-- Upload scripts restrict formats (jpg, png, webp, avif), enforce a maximum size of 10 MB, and
+- Uploads happen only server-side, from operator scripts or from `/manage` Server Actions (§7.1),
+  using signed uploads with the API secret. The management page sends the file to the app's own
+  server, never directly to Cloudinary. Unsigned upload presets MUST NOT exist on the Cloudinary
+  account. The browser never uploads to Cloudinary.
+- Every upload path restricts formats (jpg, png, webp, avif), enforce a maximum size of 10 MB, and
   place assets in a `towncrier/{env}/` folder.
 - The database stores only Cloudinary `public_id`s, never full signed URLs. Delivery URLs are
   built by the integration module.
@@ -1206,6 +1242,8 @@ Jobs (all required for merge):
   on staging, and requires manual approval through a GitHub Environment. The workflow then moves
   the Amplify `production` branch to that commit and runs the release order in §13.4.
 - Every deploy records the Git SHA in `/api/health` output (`"version"`).
+- The production deploy MUST fail while the production configuration enables the management
+  route (§7.1).
 
 ## 15. Architectural Constraints
 
@@ -1279,4 +1317,4 @@ are. In particular, they MUST NOT: add dependencies without the justification in
 create features outside §1.2; weaken lint, type or test configuration to make checks pass; or mark
 work complete while any §14.4 job fails.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-06
+**Version**: 4.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-09
