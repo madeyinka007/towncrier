@@ -268,7 +268,7 @@ const SAMPLE_POSTS: SamplePost[] = [
     category: "Politics",
     tags: ["Elections"],
     topics: ["Elections 2027"],
-    // Older featured stories keep Highlights filled below the homepage top grid.
+    // Older featured stories: only the newest featured story leads the homepage (feature 003).
     featured: true,
     daysAgo: 11,
   },

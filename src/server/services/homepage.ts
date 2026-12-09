@@ -31,7 +31,8 @@ export const TOP_LIST_SIZE = 5;
 export const SIDE_CARD_COUNT = 2;
 export const TRENDING_TILES = 4;
 export const MOST_READ_SIZE = 5;
-export const HIGHLIGHTS_MAX = 6;
+/** Feature 003 FR-026: the Picture News slider shows the 10 newest posts of its category. */
+export const PICTURE_NEWS_SIZE = 10;
 export const COMMUNITY_SIZE = 4;
 export const TAG_CLOUD_SIZE = 20;
 const TRENDING_FETCH = TRENDING_TILES + MOST_READ_SIZE;
@@ -49,7 +50,6 @@ export interface HomepageBlocks {
   sideCards: PostSummary[];
   trending: PostSummary[];
   whatsNew: PostSummary[];
-  highlights: PostSummary[];
   mostRead: PostSummary[];
   /** Ids shown above "Latest news" (top grid + What's new), excluded from its pages. */
   pinnedIds: string[];
@@ -68,15 +68,13 @@ function take(source: PostSummary[], count: number, used: Set<string>): PostSumm
 
 export function assembleHomepage({ newest, featured, trending }: HomepageInputs): HomepageBlocks {
   const used = new Set<string>();
+  // Feature 003 FR-023 / clarification Q2: the lead is the newest featured story (else the newest
+  // story); everything else in the first layer is the newest stories.
   const lead = take(featured.length ? featured : newest, 1, used)[0] ?? null;
-  // Side cards prefer featured stories, then fall back to the newest.
-  const sideCards = take([...featured, ...newest], SIDE_CARD_COUNT, used);
+  const sideCards = take(newest, SIDE_CARD_COUNT, used);
   const topList = take(newest, TOP_LIST_SIZE, used);
   const whatsNew = take(newest, HOME_WHATS_NEW_SIZE, used);
   const pinnedIds = [...used];
-
-  // Highlights: featured stories not already in the top grid.
-  const highlights = featured.filter((p) => !pinnedIds.includes(p.id)).slice(0, HIGHLIGHTS_MAX);
 
   // Trending tiles take the top of the 7-day ranking; Most read continues it (positions 5–9) so
   // the two blocks don't repeat, falling back to positions 1–5 when the ranking is short.
@@ -93,7 +91,6 @@ export function assembleHomepage({ newest, featured, trending }: HomepageInputs)
     sideCards,
     trending: trendingTiles,
     whatsNew,
-    highlights,
     mostRead,
     pinnedIds,
   };
@@ -104,6 +101,8 @@ export interface Homepage extends HomepageBlocks {
   latestPage: number;
   latestTotalPages: number;
   community: { name: string; slug: string; posts: PostSummary[] } | null;
+  /** Feature 003 FR-025/026: newest posts of the settings-chosen category; null hides it. */
+  pictureNews: { name: string; slug: string; posts: PostSummary[] } | null;
   tags: TermWithCount[];
   hotTopics: TopicView[];
 }
@@ -117,7 +116,7 @@ export async function getHomepage(page: number): Promise<Homepage> {
   const newestNeeded = Math.max(TICKER_SIZE, HOME_PINNED_COUNT + SIDE_CARD_COUNT + 1);
   const [newest, featured, trending, settings, tags, hotTopics] = await Promise.all([
     findLatestPosts(newestNeeded),
-    findFeaturedPosts(HIGHLIGHTS_MAX + 1 + SIDE_CARD_COUNT),
+    findFeaturedPosts(1),
     findTrendingPosts(TRENDING_FETCH),
     findSiteSettings(),
     findTopTags(TAG_CLOUD_SIZE),
@@ -125,7 +124,8 @@ export async function getHomepage(page: number): Promise<Homepage> {
   ]);
   const blocks = assembleHomepage({ newest, featured, trending });
   const exclude = blocks.pinnedIds.length ? notInArray(posts.id, blocks.pinnedIds) : undefined;
-  const [latest, listedTotal, communityPosts] = await Promise.all([
+  const pictureCategory = settings.pictureNewsCategory;
+  const [latest, listedTotal, communityPosts, picturePosts] = await Promise.all([
     findPublicPostsPage({ where: exclude, page, pageSize: PAGE_SIZES.home }),
     countPublicPostsWhere(exclude),
     settings.communityCategory
@@ -133,6 +133,14 @@ export async function getHomepage(page: number): Promise<Homepage> {
           where: inCategory(settings.communityCategory.id),
           page: 1,
           pageSize: COMMUNITY_SIZE,
+        })
+      : Promise.resolve([]),
+    // Not de-duplicated against other blocks (spec US7 scenario 4).
+    pictureCategory
+      ? findPublicPostsPage({
+          where: inCategory(pictureCategory.id),
+          page: 1,
+          pageSize: PICTURE_NEWS_SIZE,
         })
       : Promise.resolve([]),
   ]);
@@ -145,6 +153,8 @@ export async function getHomepage(page: number): Promise<Homepage> {
       settings.communityCategory && communityPosts.length
         ? { ...settings.communityCategory, posts: communityPosts }
         : null,
+    pictureNews:
+      pictureCategory && picturePosts.length ? { ...pictureCategory, posts: picturePosts } : null,
     tags,
     hotTopics,
   };

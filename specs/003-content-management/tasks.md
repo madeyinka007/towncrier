@@ -265,7 +265,7 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 5
 
-- [ ] T059 [P] [US5] Unit tests in src/server/services/homepage.test.ts:
+- [X] T059 [P] [US5] Unit tests in src/server/services/homepage.test.ts:
   - the lead is the newest featured post;
   - with no featured posts, the lead is the newest post;
   - side cards are the newest posts excluding the lead, even when other featured posts exist;
@@ -273,8 +273,8 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Implementation for User Story 5
 
-- [ ] T060 [US5] In src/server/services/homepage.ts `assembleHomepage`, take `sideCards` from `newest` only, excluding the lead (research R-12). Keep `findFeaturedPosts` only for the lead, and lower its fetch limit to 1 once Picture News (US7) no longer uses featured posts
-- [ ] T061 [P] [US5] Update tests/e2e/home.spec.ts first-layer expectations: the lead matches the newest seeded featured post, and the side cards match the newest stories
+- [X] T060 [US5] In src/server/services/homepage.ts `assembleHomepage`, take `sideCards` from `newest` only, excluding the lead (research R-12). Keep `findFeaturedPosts` only for the lead, and lower its fetch limit to 1 once Picture News (US7) no longer uses featured posts
+- [X] T061 [P] [US5] Update tests/e2e/home.spec.ts first-layer expectations: the lead matches the newest seeded featured post, and the side cards match the newest stories
 
 **Checkpoint**: The top of the homepage follows the Featured flag editors set in US2.
 
@@ -288,7 +288,7 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 6
 
-- [ ] T062 [P] [US6] Integration tests in tests/integration/homepage-sections.test.ts (trending part):
+- [X] T062 [P] [US6] Integration tests in tests/integration/homepage-sections.test.ts (trending part):
   - order by 7-day views;
   - equal counts are ordered by newest `published_at`;
   - views older than 7 days are ignored;
@@ -296,8 +296,8 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Implementation for User Story 6
 
-- [ ] T063 [US6] Add `desc(posts.publishedAt)` as the second sort key after the view count in `findTrendingPosts` in src/server/queries/posts.ts
-- [ ] T064 [US6] In src/app/page.tsx, don't render the "Trending this week" section (heading and tiles) when `trending` is empty. Add an E2E check in tests/e2e/home.spec.ts against a database with no view events
+- [X] T063 [US6] Add `desc(posts.publishedAt)` as the second sort key after the view count in `findTrendingPosts` in src/server/queries/posts.ts
+- [X] T064 [US6] In src/app/page.tsx, don't render the "Trending this week" section (heading and tiles) when `trending` is empty. Add an E2E check in tests/e2e/home.spec.ts against a database with no view events
 
 **Checkpoint**: Trending behaves predictably in empty and tie cases.
 
@@ -311,12 +311,12 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 7
 
-- [ ] T065 [P] [US7] Integration tests in tests/integration/homepage-sections.test.ts (Picture News part):
+- [X] T065 [P] [US7] Integration tests in tests/integration/homepage-sections.test.ts (Picture News part):
   - 12 Gallery posts give 10, newest first;
   - 3 give 3;
   - none, or an unset data-model.md `site_settings.picture_news_category_id`, hides it;
   - posts that are featured or trending still appear (no de-duplication)
-- [ ] T066 [P] [US7] Update tests/e2e/home.spec.ts and tests/e2e/no-js.spec.ts:
+- [X] T066 [P] [US7] Update tests/e2e/home.spec.ts and tests/e2e/no-js.spec.ts:
   - the "Picture News" heading and the controls' accessible name;
   - 10 items;
   - "Highlights" appears nowhere on the page;
@@ -324,9 +324,9 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Implementation for User Story 7
 
-- [ ] T067 [US7] Read data-model.md `site_settings.picture_news_category_id` in `findSiteSettings()` in src/server/queries/settings.ts. Add `--picture-news-category <slug|none>` to scripts/settings-set.ts (contracts/config.md), and set it to Gallery in src/server/db/seed.ts with 12 sample Gallery posts (research R-11)
-- [ ] T068 [US7] In src/server/services/homepage.ts, replace `highlights` with `pictureNews: { name, slug, posts } | null`, fetched with `findLatestPosts(10)` filtered to the setting's category, and cache-tagged `settings`, `posts` and `category:{id}`. Remove the featured-post highlights logic and `HIGHLIGHTS_MAX`
-- [ ] T069 [US7] Rename src/components/home/HighlightSlider.tsx, HighlightSliderControls.tsx and LazyHighlightSliderControls.tsx to PictureNews*.tsx. The heading becomes "Picture News" and the controls' `aria-label` becomes "Picture News. Use the arrow keys to move between stories." Update src/app/page.tsx to render it only when `pictureNews` is non-null (FR-025, FR-026)
+- [X] T067 [US7] Read data-model.md `site_settings.picture_news_category_id` in `findSiteSettings()` in src/server/queries/settings.ts. Add `--picture-news-category <slug|none>` to scripts/settings-set.ts (contracts/config.md), and set it to Gallery in src/server/db/seed.ts with 12 sample Gallery posts (research R-11)
+- [X] T068 [US7] In src/server/services/homepage.ts, replace `highlights` with `pictureNews: { name, slug, posts } | null`, fetched with `findLatestPosts(10)` filtered to the setting's category, and cache-tagged `settings`, `posts` and `category:{id}`. Remove the featured-post highlights logic and `HIGHLIGHTS_MAX`
+- [X] T069 [US7] Rename src/components/home/HighlightSlider.tsx, HighlightSliderControls.tsx and LazyHighlightSliderControls.tsx to PictureNews*.tsx. The heading becomes "Picture News" and the controls' `aria-label` becomes "Picture News. Use the arrow keys to move between stories." Update src/app/page.tsx to render it only when `pictureNews` is non-null (FR-025, FR-026)
 
 **Checkpoint**: All seven stories are done.
 

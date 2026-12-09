@@ -6,7 +6,7 @@ import { SEED } from "./seed-data";
 const ORDER = [
   "What's new",
   "Community",
-  "Highlights",
+  "Picture News",
   "Latest news",
   "Most read",
   "Tags",
@@ -49,19 +49,63 @@ test.describe("US1 — the redesigned homepage (feature 002)", () => {
     expect(animation).toBe("none");
   });
 
-  test("Highlights links work without JavaScript, and every slide's story is reachable (scenario 3)", async ({
+  test("Picture News links work without JavaScript, and every slide's story is reachable (scenario 3)", async ({
     browser,
   }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/");
-    const slides = page.locator('[data-highlights] article[aria-roledescription="slide"]');
+    const slides = page.locator('[data-picture-news] article[aria-roledescription="slide"]');
     const count = await slides.count();
     expect(count).toBeGreaterThan(0);
     for (let i = 0; i < count; i++) {
       await expect(slides.nth(i).locator('h3 a[href^="/article/"]')).toHaveCount(1);
     }
     await context.close();
+  });
+
+  test("Picture News shows the 10 newest Picture News stories and Highlights is gone (feature 003 US7)", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const section = page.getByRole("region", { name: "Picture News" });
+    await expect(section.getByRole("heading", { name: "Picture News" })).toBeVisible();
+    const slides = section.locator('article[aria-roledescription="slide"]');
+    await expect(slides).toHaveCount(10);
+    // The seed's Gallery stories, newest first: every slide is a Gallery story.
+    for (const name of await slides.locator(".type-category").allTextContents()) {
+      expect(name.trim()).toBe("Gallery");
+    }
+    await expect(page.getByText("Highlights", { exact: true })).toHaveCount(0);
+  });
+
+  test("the first layer leads with the newest featured story; the side cards are the newest (feature 003 US5)", async ({
+    page,
+  }) => {
+    const db = e2eDb();
+    let lead = "";
+    let newest: string[] = [];
+    try {
+      lead = (
+        await db.query(
+          "SELECT title FROM posts WHERE is_featured AND status = 'published' AND published_at <= now() ORDER BY published_at DESC LIMIT 1",
+        )
+      ).rows[0].title;
+      newest = (
+        await db.query(
+          "SELECT title FROM posts WHERE status = 'published' AND published_at <= now() AND title <> $1 ORDER BY published_at DESC LIMIT 2",
+          [lead],
+        )
+      ).rows.map((r: { title: string }) => r.title);
+    } finally {
+      await db.end();
+    }
+    await page.goto("/");
+    const top = page.getByRole("region", { name: "Top stories" });
+    await expect(top.getByRole("heading", { name: lead }).first()).toBeVisible();
+    for (const title of newest) {
+      await expect(top.getByRole("link", { name: title }).first()).toBeVisible();
+    }
   });
 
   test("Latest news pages: page 2 is noindex, ?page=1 redirects, out of range is 404 (scenario 4)", async ({

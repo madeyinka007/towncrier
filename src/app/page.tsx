@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/article/JsonLd";
 import { PostCard } from "@/components/article/PostCard";
 import { Container } from "@/components/layout/Container";
 import { NewsletterForm } from "@/components/engagement/NewsletterForm";
-import { HighlightSlider } from "@/components/home/HighlightSlider";
+import { PictureNews } from "@/components/home/PictureNews";
 import { HotTopics } from "@/components/home/HotTopics";
 import { MostReadList } from "@/components/home/MostReadList";
 import { TagCloud } from "@/components/home/TagCloud";
@@ -140,7 +140,7 @@ export default async function HomePage(props: Props) {
           </aside>
         </div>
 
-        <HighlightSlider posts={home.highlights} />
+        <PictureNews block={home.pictureNews} />
 
         <div className="grid gap-40 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-30">
           <section aria-labelledby="latest-news-heading" id="latest-news" className="scroll-mt-30">
