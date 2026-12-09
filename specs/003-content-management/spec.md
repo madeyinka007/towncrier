@@ -259,8 +259,9 @@ posts in the Gallery section.
 - **FR-007a**: The management route MUST be off unless the operator enables it for that
   environment; while off, every management address and request MUST answer "not found" and
   change nothing.
-- **FR-007b**: A production release MUST be refused while the management route is enabled for
-  production.
+- **FR-007b**: ~~A production release MUST be refused while the management route is enabled for
+  production.~~ Superseded by constitution v5.0.0 (owner decision, 2026-12-09): the route may be
+  enabled in production as an accepted, temporary risk until editor sign-in exists.
 - **FR-007c**: Management changes and uploads MUST be rate-limited per visitor; requests over the
   limit MUST be refused and logged.
 - **FR-008**: Every management request that changes data MUST carry protection against

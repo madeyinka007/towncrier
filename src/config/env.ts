@@ -59,10 +59,8 @@ export const serverEnvSchema = z
   .superRefine((value, ctx) => {
     const require = (key: keyof typeof value, message: string) =>
       ctx.addIssue({ code: "custom", path: [key], message });
-    // Feature 003: the open management route never runs in production (§7.1, §14.5).
-    if (value.SITE_ENV === "production" && value.FEATURE_MANAGE_ROUTE) {
-      require("FEATURE_MANAGE_ROUTE", "must be false in production");
-    }
+    // Constitution v5 §7.1: the management route MAY run in production (owner's accepted risk);
+    // only the fake upload transport is refused there.
     if (value.SITE_ENV === "production" && value.IMAGE_UPLOAD_TRANSPORT === "fake") {
       require("IMAGE_UPLOAD_TRANSPORT", "must be cloudinary in production");
     }

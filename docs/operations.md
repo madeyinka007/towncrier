@@ -55,7 +55,7 @@ Staging and production run on **AWS Amplify Hosting** (Next.js SSR) with **Neon*
 **3. AWS access for GitHub Actions (OIDC, no stored keys)**
 
 1. IAM → Identity providers → add `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`).
-2. Create a role trusted by that provider, limited to this repository (`repo:<owner>/towncrier:environment:staging` and `…:environment:production`), with only `amplify:StartJob`, `amplify:GetJob`, `amplify:GetBranch` and `amplify:GetApp` on the app's ARN (feature 003: the production deploy reads the branch and app variables to refuse an enabled management route).
+2. Create a role trusted by that provider, limited to this repository (`repo:<owner>/towncrier:environment:staging` and `…:environment:production`), with only `amplify:StartJob` and `amplify:GetJob` on the app's ARN.
 
 **4. GitHub environments** (`staging` and `production`; add yourself as a required reviewer on `production`)
 
@@ -119,7 +119,7 @@ Tips caught by the spam checks are stored with status `spam`. `npm run prune` de
 **There is no sign-in.** Anyone who can reach `/manage` can change or delete content and upload images to the Cloudinary account. Safeguards:
 
 - Off unless `FEATURE_MANAGE_ROUTE=true`; while off, every `/manage` page and action answers 404.
-- **Never in production.** The app refuses to start with it on when `SITE_ENV=production`, and the production deploy fails if the Amplify `production` branch or app has it set (the deploy role needs `amplify:GetBranch` and `amplify:GetApp`).
+- **Production (constitution v5):** it may be enabled there too, as an accepted, temporary risk until editor sign-in exists. While it is on, **anyone who finds `/manage` on the live site can change, publish or delete articles and upload images.** Turn it off (remove `FEATURE_MANAGE_ROUTE` from the Amplify `production` branch and run a job) whenever nobody needs it.
 - Writes must come from the site itself (a missing or foreign `Origin` is refused), are rate-limited per network address (60 changes a minute, 20 uploads an hour), never overwrite a newer version, and are logged with a scrambled requester id. Pages are `no-store` and never indexed.
 
 **Turn it on for staging:**

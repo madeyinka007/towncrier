@@ -69,10 +69,8 @@ describe("server env (feature 003 additions)", () => {
     expect(parse({ SITE_ENV: "local", FEATURE_MANAGE_ROUTE: "true" }).success).toBe(true);
   });
 
-  it("refuses the management route in production (§7.1, §14.5)", () => {
-    expect(
-      issue({ SITE_ENV: "production", FEATURE_MANAGE_ROUTE: "true" }, "FEATURE_MANAGE_ROUTE"),
-    ).toBe("must be false in production");
+  it("allows the management route in production (constitution v5 §7.1)", () => {
+    expect(parse({ SITE_ENV: "production", FEATURE_MANAGE_ROUTE: "true" }).success).toBe(true);
     expect(parse({ SITE_ENV: "production", FEATURE_MANAGE_ROUTE: "false" }).success).toBe(true);
   });
 

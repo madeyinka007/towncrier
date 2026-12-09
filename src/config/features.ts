@@ -11,8 +11,9 @@ export function readerAccountsEnabled(): boolean {
 }
 
 /**
- * Feature 003: the open /manage route (constitution v4 §7.1). Off unless enabled per environment;
- * the env schema refuses it in production. Pages must call this after `await connection()`.
+ * Feature 003: the open /manage route (constitution v5 §7.1). Off unless enabled per environment,
+ * production included (the owner's accepted risk: it has no sign-in). Pages must call this after
+ * `await connection()`.
  */
 export function manageRouteEnabled(): boolean {
   return env.FEATURE_MANAGE_ROUTE === true;
