@@ -13,8 +13,8 @@ The first layeron the landing page  should display latest post marked as feature
 
 ## Constitution Dependency *(read first)*
 
-This feature cannot be built under constitution v3.0.0 as written. Planning MUST NOT start until an
-amendment is approved by the project owner (§16.2):
+This feature could not be built under constitution v3.0.0. **Resolved:** constitution v4.0.0
+(PR #26, approved by the owner and merged 2026-12-09) amends the rules below. Kept for reference:
 
 | Requirement here | Conflicting rule |
 |---|---|

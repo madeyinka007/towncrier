@@ -35,5 +35,5 @@
   rate-limited safeguards) and lead-only featured first layer.
 - Cloudinary is named because the owner required it; it is a business constraint, not an
   implementation choice.
-- Planning is blocked until a constitution amendment covers §1.2, §1.3, §6.6, §7.1 and §11.6
-  (see the spec's Constitution Dependency section).
+- Constitution v4.0.0 (PR #26, merged 2026-12-09) covers §1.2, §1.3, §6.6, §7.1 and §11.6;
+  planning may start.
