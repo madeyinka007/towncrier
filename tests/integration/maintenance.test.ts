@@ -1,7 +1,15 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/server/db/client";
-import { comments, postLikes, posts, postViewEvents, rateLimits, tips } from "@/server/db/schema";
+import {
+  comments,
+  contentChanges,
+  postLikes,
+  posts,
+  postViewEvents,
+  rateLimits,
+  tips,
+} from "@/server/db/schema";
 import { findCounterDrift, prune, reconcileCounters } from "@/server/queries/maintenance";
 import { closeTestPools, resetDb, seedFixtures } from "./helpers";
 
@@ -63,8 +71,28 @@ describe("prune", () => {
       tips: 0,
       signInTokens: 0,
       sessions: 0,
+      changes: 0,
     });
     expect(await db.select().from(postViewEvents)).toHaveLength(1);
+  });
+
+  it("deletes change-log rows older than 180 days (feature 003 data-model.md § content_changes)", async () => {
+    const now = new Date("2026-12-09T12:00:00Z");
+    const row = (createdAt: Date) => ({
+      source: "manage" as const,
+      entity: "post" as const,
+      entityId: "00000000-0000-4000-8000-000000000000",
+      action: "update" as const,
+      summary: "title changed",
+      ipHash: "i".repeat(64),
+      createdAt,
+    });
+    await db.insert(contentChanges).values([
+      row(new Date("2026-06-01T12:00:00Z")), // 191 days
+      row(new Date("2026-06-20T12:00:00Z")), // 172 days
+    ]);
+    expect((await prune(now)).changes).toBe(1);
+    expect(await db.select().from(contentChanges)).toHaveLength(1);
   });
 
   it("deletes tips older than the retention period (constitution §8.9)", async () => {

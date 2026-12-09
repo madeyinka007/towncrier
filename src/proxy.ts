@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { readerAccountsEnabled } from "@/config/features";
+import { manageRouteEnabled, readerAccountsEnabled } from "@/config/features";
 import { SITE } from "@/config/site";
 import {
   gateArticle,
@@ -149,11 +149,26 @@ export function isAccountPath(pathname: string): boolean {
   return ACCOUNT_PATH.test(pathname);
 }
 
+/** The open management route (feature 003, constitution v4 §7.1). */
+const MANAGE_PATH = /^\/manage(?:\/|$)/;
+
+export function isManagePath(pathname: string): boolean {
+  return MANAGE_PATH.test(pathname);
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const accounts = readerAccountsEnabled();
   const accountPath = isAccountPath(request.nextUrl.pathname);
   if (accountPath && !accounts) {
     // While reader accounts are off, these routes don't exist (research.md R-19).
+    const url = request.nextUrl.clone();
+    url.pathname = NOT_FOUND_PATH;
+    url.search = "";
+    return NextResponse.rewrite(url);
+  }
+  const managePath = isManagePath(request.nextUrl.pathname);
+  if (managePath && !manageRouteEnabled()) {
+    // While the route is off it does not exist, for pages and Server Actions alike (R-01).
     const url = request.nextUrl.clone();
     url.pathname = NOT_FOUND_PATH;
     url.search = "";
@@ -195,6 +210,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   applySecurityHeaders(response, csp);
   if (accountPath) {
     // Personal pages: never cached, never indexed, no referrer leaks (FR-026, §4.3).
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Referrer-Policy", "no-referrer");
+  }
+  if (managePath) {
+    // Management pages: never cached for others, never indexed (feature 003 research.md R-13).
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Referrer-Policy", "no-referrer");

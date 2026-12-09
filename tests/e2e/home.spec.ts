@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures";
 import { e2eDb } from "./db";
+import { SEED } from "./seed-data";
 
 /** Block headings in the order FR-005 requires (Trending only shows once there are views). */
 const ORDER = [
@@ -27,8 +28,8 @@ test.describe("US1 — the redesigned homepage (feature 002)", () => {
     expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
     const nav = page.getByRole("navigation", { name: "Primary" });
     await expect(nav.locator('ul a[href="/"]')).toHaveText("Home");
-    for (const name of ["Politics", "Business", "Policies", "Leadership", "Branding"]) {
-      await expect(nav.locator(`ul a[href="/category/${name.toLowerCase()}"]`)).toHaveText(name);
+    for (const { name, slug } of SEED.navSections) {
+      await expect(nav.locator(`ul a[href="/category/${slug}"]`)).toHaveText(name);
     }
   });
 

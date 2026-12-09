@@ -17,12 +17,13 @@ import { HOME_PINNED_COUNT, PAGE_SIZES } from "./page-sizes";
  * With Cache Components the response starts streaming with 200 before a page can call
  * notFound(), so 404/410/308 must be decided in the proxy (constitution §4.4, §7.2, §9.2, §9.5).
  *
- * The snapshot refreshes every 5 minutes, and at most every 30 seconds when a URL is unknown,
- * so new posts appear within seconds and visibility changes within the 15-minute rule.
+ * The snapshot refreshes every minute, and at most every 10 seconds when a URL is unknown, so
+ * new posts appear within seconds and status changes made on /manage (publish, unpublish,
+ * archive) reach readers within the one-minute rule of feature 003 FR-015 (research.md R-15).
  */
 export const CATEGORY_PAGE_SIZE = PAGE_SIZES.category;
-const TTL_MS = 5 * 60 * 1000;
-const MISS_REFRESH_MS = 30 * 1000;
+const TTL_MS = 60 * 1000;
+const MISS_REFRESH_MS = 10 * 1000;
 
 interface Snapshot {
   articles: Map<string, ArticleState>;

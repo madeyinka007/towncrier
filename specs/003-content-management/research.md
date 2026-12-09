@@ -303,3 +303,20 @@ operator may already have edited it).
 
 **Rationale**: SC-002 needs a flag-off check of every management address. The flag-on suite runs
 as its own CI step, like the reader-accounts step in feature 002.
+
+## R-15 Route gate freshness (found during implementation)
+
+**Decision**: The proxy's route-gate snapshot (article states, archive counts and redirects)
+refreshes every **60 s**, down from 5 minutes, and at most every **10 s** when a URL is unknown,
+down from 30 s.
+
+**Rationale**: The gate decides 404, 410 and 308 before rendering (feature 001 R-17) and runs
+in the proxy, outside the cache tags that `updateTag` expires. With a 5-minute snapshot, a post
+archived or unpublished on `/manage` kept its old status for up to 5 minutes, which breaks FR-015
+(public within 1 minute). The snapshot query is one indexed scan of slugs and states; at 10k
+posts, refreshing every minute per instance is negligible.
+
+**Alternatives**:
+- Invalidating the proxy's snapshot from the action: the proxy may run in a separate module
+  instance, so there is no reliable channel.
+- Dropping the snapshot: adds one query per page view.

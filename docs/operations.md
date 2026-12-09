@@ -55,7 +55,7 @@ Staging and production run on **AWS Amplify Hosting** (Next.js SSR) with **Neon*
 **3. AWS access for GitHub Actions (OIDC, no stored keys)**
 
 1. IAM → Identity providers → add `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`).
-2. Create a role trusted by that provider, limited to this repository (`repo:<owner>/towncrier:environment:staging` and `…:environment:production`), with only `amplify:StartJob` and `amplify:GetJob` on the app's ARN.
+2. Create a role trusted by that provider, limited to this repository (`repo:<owner>/towncrier:environment:staging` and `…:environment:production`), with only `amplify:StartJob`, `amplify:GetJob`, `amplify:GetBranch` and `amplify:GetApp` on the app's ARN (feature 003: the production deploy reads the branch and app variables to refuse an enabled management route).
 
 **4. GitHub environments** (`staging` and `production`; add yourself as a required reviewer on `production`)
 

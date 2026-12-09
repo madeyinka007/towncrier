@@ -25,11 +25,11 @@ description: "Task list for feature 003: content management route, new categorie
 
 **Purpose**: Configuration and CI wiring every story relies on.
 
-- [ ] T001 Add `FEATURE_MANAGE_ROUTE` (boolean, default false) to `serverEnvSchema`, with a refinement that rejects it when `SITE_ENV=production` (message: "must be false in production") in src/config/env.ts; document it in .env.example (contracts/config.md, research R-02)
-- [ ] T002 [P] Add `manageRouteEnabled()` to src/config/features.ts, the only reader of `FEATURE_MANAGE_ROUTE` (research R-01)
-- [ ] T003 [P] Add rate-limit actions `manage_write` (60/60 s) and `manage_upload` (20/1 h) to src/config/rate-limits.ts (contracts/config.md)
-- [ ] T004 [P] Unit tests for the T001 refinement (production + flag rejected; staging + flag accepted; default false) in src/config/env.test.ts
-- [ ] T005 Add the CI step "Manage route E2E (feature 003, flag on, fake uploads)" to .github/workflows/ci.yml. It builds with `FEATURE_MANAGE_ROUTE=true IMAGE_UPLOAD_TRANSPORT=fake` and runs `tests/e2e/manage.spec.ts` (chromium), modelled on the feature 002 reader-accounts step
+- [X] T001 Add `FEATURE_MANAGE_ROUTE` (boolean, default false) to `serverEnvSchema`, with a refinement that rejects it when `SITE_ENV=production` (message: "must be false in production") in src/config/env.ts; document it in .env.example (contracts/config.md, research R-02)
+- [X] T002 [P] Add `manageRouteEnabled()` to src/config/features.ts, the only reader of `FEATURE_MANAGE_ROUTE` (research R-01)
+- [X] T003 [P] Add rate-limit actions `manage_write` (60/60 s) and `manage_upload` (20/1 h) to src/config/rate-limits.ts (contracts/config.md)
+- [X] T004 [P] Unit tests for the T001 refinement (production + flag rejected; staging + flag accepted; default false) in src/config/env.test.ts
+- [X] T005 Add the CI step "Manage route E2E (feature 003, flag on, fake uploads)" to .github/workflows/ci.yml. It builds with `FEATURE_MANAGE_ROUTE=true IMAGE_UPLOAD_TRANSPORT=fake` and runs `tests/e2e/manage.spec.ts` (chromium), modelled on the feature 002 reader-accounts step
 
 ---
 
@@ -41,27 +41,27 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Schema and migration
 
-- [ ] T006 Add table `content_changes` to src/server/db/schema/ops.ts with columns, CHECK lists and indexes exactly as in data-model.md `content_changes.id`, `content_changes.source`, `content_changes.entity`, `content_changes.entity_id`, `content_changes.action`, `content_changes.summary`, `content_changes.ip_hash`, `content_changes.created_at`
-- [ ] T007 [P] Add table `term_redirects` to src/server/db/schema/content.ts per data-model.md `term_redirects.kind`, `term_redirects.from_slug`, `term_redirects.to_slug`, `term_redirects.created_at` (PK, `(kind, to_slug)` index, slug-format checks, `from_slug <> to_slug`)
-- [ ] T008 [P] Add `updatedAt()` columns per data-model.md `tags.updated_at` and `topics.updated_at` in src/server/db/schema/content.ts, and `pictureNewsCategoryId` per data-model.md `site_settings.picture_news_category_id` (FK `ON DELETE SET NULL`) in src/server/db/schema/settings.ts
-- [ ] T009 Generate migration drizzle/0008_content_management.sql (`npx drizzle-kit generate --name content_management`), check it is forward-only with defaults for the new NOT NULL columns, and update drizzle/meta (depends on T006–T008)
+- [X] T006 Add table `content_changes` to src/server/db/schema/ops.ts with columns, CHECK lists and indexes exactly as in data-model.md `content_changes.id`, `content_changes.source`, `content_changes.entity`, `content_changes.entity_id`, `content_changes.action`, `content_changes.summary`, `content_changes.ip_hash`, `content_changes.created_at`
+- [X] T007 [P] Add table `term_redirects` to src/server/db/schema/content.ts per data-model.md `term_redirects.kind`, `term_redirects.from_slug`, `term_redirects.to_slug`, `term_redirects.created_at` (PK, `(kind, to_slug)` index, slug-format checks, `from_slug <> to_slug`)
+- [X] T008 [P] Add `updatedAt()` columns per data-model.md `tags.updated_at` and `topics.updated_at` in src/server/db/schema/content.ts, and `pictureNewsCategoryId` per data-model.md `site_settings.picture_news_category_id` (FK `ON DELETE SET NULL`) in src/server/db/schema/settings.ts
+- [X] T009 Generate migration drizzle/0008_content_management.sql (`npx drizzle-kit generate --name content_management`), check it is forward-only with defaults for the new NOT NULL columns, and update drizzle/meta (depends on T006–T008)
 
 ### Change log and change context
 
-- [ ] T010 Create src/server/queries/changes.ts with `insertChange(row, executor)` and `listChanges({ entity?, entityId?, limit })`. `insertChange` validates data-model.md `content_changes.summary` (≤ 500 chars, truncated with "…") and requires `content_changes.ip_hash` to be null when `content_changes.source = 'script'`
-- [ ] T011 Add the `ChangeContext { source: "manage" | "script"; ipHash: string | null; expectedUpdatedAt?: Date }` type and `recordChange(ctx, entity, entityId, action, summary, executor)` helper in src/server/services/changes.ts, used by every service write in the same transaction (research R-05, R-06)
-- [ ] T012 [P] Add deletion of data-model.md `content_changes.created_at` older than 180 days to src/server/queries/maintenance.ts and the `prune` summary in scripts/prune.ts
+- [X] T010 Create src/server/queries/changes.ts with `insertChange(row, executor)` and `listChanges({ entity?, entityId?, limit })`. `insertChange` validates data-model.md `content_changes.summary` (≤ 500 chars, truncated with "…") and requires `content_changes.ip_hash` to be null when `content_changes.source = 'script'`
+- [X] T011 Add the `ChangeContext { source: "manage" | "script"; ipHash: string | null; expectedUpdatedAt?: Date }` type and `recordChange(ctx, entity, entityId, action, summary, executor)` helper in src/server/services/changes.ts, used by every service write in the same transaction (research R-05, R-06)
+- [X] T012 [P] Add deletion of data-model.md `content_changes.created_at` older than 180 days to src/server/queries/maintenance.ts and the `prune` summary in scripts/prune.ts
 
 ### Route guard
 
-- [ ] T013 Create src/server/actions/manage/guard.ts with `assertManageEnabled()` (not found when off), `assertSameOrigin(headers)` (rejects a missing or mismatched `Origin` versus `NEXT_PUBLIC_SITE_URL`; logs `manage.origin_rejected`), `manageIpHash()` (uses `ipHashFrom` with `TRUSTED_PROXY_HOPS`), `checkManageLimit(kind)`, and the `ActionState` type from contracts/server-actions.md (research R-01, R-04)
-- [ ] T014 [P] Unit tests for `assertSameOrigin` (same origin passes; missing, different host, scheme or port fail) in src/server/actions/manage/guard.test.ts
-- [ ] T015 In src/proxy.ts, rewrite `/manage` and `/manage/**` to the not-found page when `manageRouteEnabled()` is false. When true, add `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow` to the response (contracts/routes.md). Extend src/proxy.test.ts
-- [ ] T016 Create src/app/manage/layout.tsx: `await connection()` **then** check `manageRouteEnabled()` → `notFound()`; `robots: { index: false, follow: false }` metadata; a plain token-styled shell with links to Posts, Categories, Tags, Topics, Authors, Comments, Images and Changes. Create src/app/manage/page.tsx with counts of drafts, scheduled posts and pending comments from new `countManageOverview()` in src/server/queries/manage.ts
-- [ ] T017 [P] Add `Disallow: /manage` to the production rules in src/app/robots.ts and extend src/app/robots.test.ts (research R-13)
-- [ ] T018 [P] Create src/components/manage/ActionForm.tsx (Client Component): wraps `useActionState`, re-fills fields from `state.values`, shows field errors next to inputs and `_form` errors at the top, and shows a conflict banner ("This item changed since you opened it. Reload to see the latest version.") when `state.conflict`; plus `SavedNotice` for `?saved=1` (research R-03)
-- [ ] T019 Flag-off sweep test tests/e2e/manage-off.spec.ts. Every path in contracts/routes.md `/manage` table (with a random UUID for `[id]`) answers 404, and a POST carrying a manage Server Action ID answers 404 with no new `content_changes` row (SC-002, quickstart Q-02)
-- [ ] T020 [P] Add a production check to the `production` job in .github/workflows/deploy.yml before migrating: `aws amplify get-branch --branch-name production`. It fails with the contracts/config.md message when `FEATURE_MANAGE_ROUTE` is `true`. Add `amplify:GetBranch` to the IAM policy in docs/operations.md (research R-02)
+- [X] T013 Create src/server/actions/manage/guard.ts with `assertManageEnabled()` (not found when off), `assertSameOrigin(headers)` (rejects a missing or mismatched `Origin` versus `NEXT_PUBLIC_SITE_URL`; logs `manage.origin_rejected`), `manageIpHash()` (uses `ipHashFrom` with `TRUSTED_PROXY_HOPS`), `checkManageLimit(kind)`, and the `ActionState` type from contracts/server-actions.md (research R-01, R-04)
+- [X] T014 [P] Unit tests for `assertSameOrigin` (same origin passes; missing, different host, scheme or port fail) in src/lib/same-origin.test.ts
+- [X] T015 In src/proxy.ts, rewrite `/manage` and `/manage/**` to the not-found page when `manageRouteEnabled()` is false. When true, add `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow` to the response (contracts/routes.md). Extend src/proxy.test.ts
+- [X] T016 Create src/app/manage/layout.tsx: `await connection()` **then** check `manageRouteEnabled()` → `notFound()`; `robots: { index: false, follow: false }` metadata; a plain token-styled shell with links to Posts, Categories, Tags, Topics, Authors, Comments, Images and Changes. Create src/app/manage/page.tsx with counts of drafts, scheduled posts and pending comments from new `countManageOverview()` in src/server/queries/manage.ts
+- [X] T017 [P] Add `Disallow: /manage` to the production rules in src/app/robots.ts and extend src/app/robots.test.ts (research R-13)
+- [X] T018 [P] Create src/components/manage/ActionForm.tsx (Client Component): wraps `useActionState`, re-fills fields from `state.values`, shows field errors next to inputs and `_form` errors at the top, and shows a conflict banner ("This item changed since you opened it. Reload to see the latest version.") when `state.conflict`; plus `SavedNotice` for `?saved=1` (research R-03)
+- [X] T019 Flag-off sweep test tests/e2e/manage-off.spec.ts. Every path in contracts/routes.md `/manage` table (with a random UUID for `[id]`) answers 404, and a POST carrying a manage Server Action ID answers 404 with no new `content_changes` row (SC-002, quickstart Q-02)
+- [X] T020 [P] Add a production check to the `production` job in .github/workflows/deploy.yml before migrating: `aws amplify get-branch --branch-name production`. It fails with the contracts/config.md message when `FEATURE_MANAGE_ROUTE` is `true`. Add `amplify:GetBranch` to the IAM policy in docs/operations.md (research R-02)
 
 **Checkpoint**: The migration applies, `/manage` returns 404 with the flag off and shows the shell with it on, and the change log can be written. User stories can start.
 
@@ -75,12 +75,12 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 1
 
-- [ ] T021 [P] [US1] Integration test in tests/integration/seed-sections.test.ts: after `seed`, categories match data-model.md § Seed (names, slugs, `in_nav`, `nav_order`). Running it twice is idempotent. A pre-existing `branding` row ends with `in_nav = false` and its posts intact
-- [ ] T022 [P] [US1] Update tests/e2e/layout.spec.ts: the main navigation lists exactly Politics, Leadership, Policies, Opinion, Editorial in order. Update tests/e2e/seed-data.ts constants for the new sections
+- [X] T021 [P] [US1] Integration test in tests/integration/seed-sections.test.ts: after `seed`, categories match data-model.md § Seed (names, slugs, `in_nav`, `nav_order`). Running it twice is idempotent. A pre-existing `branding` row ends with `in_nav = false` and its posts intact
+- [X] T022 [P] [US1] Update tests/e2e/layout.spec.ts: the main navigation lists exactly Politics, Leadership, Policies, Opinion, Editorial in order. Update tests/e2e/seed-data.ts constants for the new sections
 
 ### Implementation for User Story 1
 
-- [ ] T023 [US1] Update src/server/db/seed.ts per data-model.md § Seed:
+- [X] T023 [US1] Update src/server/db/seed.ts per data-model.md § Seed:
   - upsert the eight categories with `in_nav`/`nav_order`;
   - set `in_nav = false` on an existing `branding` row and never delete it;
   - set `community_category_id` to Community;
@@ -88,8 +88,8 @@ description: "Task list for feature 003: content management route, new categorie
   - add sample posts for Opinion, Editorial and Business.
 
   Production seeding stays limited to categories and settings (§6.6)
-- [ ] T024 [P] [US1] Extend the pattern in scripts/ci/check-category-literals.sh with `opinion|community|editorial|gallery`, then fix any matches in src/app, src/components and src/server/services (Principle III)
-- [ ] T025 [US1] Run the seed against a database seeded with the feature 002 data. Confirm Q-01 and that the Community block still renders. Update tests/e2e/home.spec.ts expectations that named Branding
+- [X] T024 [P] [US1] Extend the pattern in scripts/ci/check-category-literals.sh with `opinion|community|editorial|gallery`, then fix any matches in src/app, src/components and src/server/services (Principle III)
+- [X] T025 [US1] Run the seed against a database seeded with the feature 002 data. Confirm Q-01 and that the Community block still renders. Update tests/e2e/home.spec.ts expectations that named Branding
 
 **Checkpoint**: US1 is shippable alone. Readers see the new navigation and section pages.
 
@@ -103,14 +103,14 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Tests for User Story 2
 
-- [ ] T026 [P] [US2] Integration tests in tests/integration/manage-posts.test.ts:
+- [X] T026 [P] [US2] Integration tests in tests/integration/manage-posts.test.ts:
   - `savePostContent` creates a draft and updates by id;
   - a stale data-model.md `Any edit.version` raises `ConflictError`;
   - each transition writes exactly one `content_changes` row;
   - a forced rollback leaves no row;
   - `publishPost` with missing fields returns the names from `missingForPublish`;
   - a future `publishAt` stays non-public until due
-- [ ] T027 [P] [US2] E2E tests in tests/e2e/manage.spec.ts (posts section):
+- [X] T027 [P] [US2] E2E tests in tests/e2e/manage.spec.ts (posts section):
   - create a draft;
   - publish and see it on `/` and its section page;
   - publish refused when the excerpt is empty;
@@ -122,29 +122,29 @@ description: "Task list for feature 003: content management route, new categorie
 
 ### Implementation for User Story 2
 
-- [ ] T028 [US2] Refactor src/server/services/publishing.ts:
+- [X] T028 [US2] Refactor src/server/services/publishing.ts:
   - extract `savePostContent(input, ctx: ChangeContext)` from `importPost`, applying the data-model.md `Post` field rules via the existing `postFrontMatter`/`publishablePostSchema`;
   - support update by `id` with `WHERE updated_at = ctx.expectedUpdatedAt`, where zero rows raises `ConflictError` (data-model.md `Any edit.version`);
   - set `updated_at = now()` on every write;
   - call `recordChange` in the transaction.
 
   `importPost` becomes a thin wrapper with `source: "script"`
-- [ ] T029 [US2] Add an optional `ctx: ChangeContext` to `publishPost`, `unpublishPost`, `archivePost`, `restorePost` and `setFeatured` in src/server/services/publishing.ts. Apply the `expectedUpdatedAt` check when given, and write the `publish`/`schedule`/`unpublish`/`archive`/`restore`/`feature`/`unfeature` rows (data-model.md `content_changes.action`)
-- [ ] T030 [P] [US2] Update scripts/post-import.ts, post-publish.ts, post-unpublish.ts, post-archive.ts, post-restore.ts and post-feature.ts to pass `{ source: "script", ipHash: null }`. Flags and output are unchanged (contracts/config.md)
-- [ ] T031 [P] [US2] Add post queries to src/server/queries/manage.ts:
+- [X] T029 [US2] Add an optional `ctx: ChangeContext` to `publishPost`, `unpublishPost`, `archivePost`, `restorePost` and `setFeatured` in src/server/services/publishing.ts. Apply the `expectedUpdatedAt` check when given, and write the `publish`/`schedule`/`unpublish`/`archive`/`restore`/`feature`/`unfeature` rows (data-model.md `content_changes.action`)
+- [X] T030 [P] [US2] Update scripts/post-import.ts, post-publish.ts, post-unpublish.ts, post-archive.ts, post-restore.ts and post-feature.ts to pass `{ source: "script", ipHash: null }`. Flags and output are unchanged (contracts/config.md)
+- [X] T031 [P] [US2] Add post queries to src/server/queries/manage.ts:
   - `listManagePosts({ status, q, page })`, 25 per page, with a derived status where "Scheduled" means published with a future `published_at`;
   - `getManagePost(id)`, with tags, topics and `updated_at`;
   - `listCategoryOptions()` and `listAuthorOptions()` for selects
-- [ ] T032 [US2] Create src/server/actions/manage/posts.ts with `savePost`, `publishPost`, `unpublishPost`, `archivePost` (requires `confirm=archive`), `restorePost`, `setPostFeatured` and `changePostSlug`. Each follows the common steps in contracts/server-actions.md (guard → origin → `manage_write` limit → Zod → service → `updateTag` per outcome tag → redirect `?saved=1`). For now `savePost` accepts an existing image `public_id` text field plus `imageAlt` (data-model.md `Upload.alt`)
-- [ ] T033 [US2] Create the pages src/app/manage/posts/page.tsx (list with status filter, title search, pagination), src/app/manage/posts/new/page.tsx and src/app/manage/posts/[id]/page.tsx:
+- [X] T032 [US2] Create src/server/actions/manage/posts.ts with `savePost`, `publishPost`, `unpublishPost`, `archivePost` (requires `confirm=archive`), `restorePost`, `setPostFeatured` and `changePostSlug`. Each follows the common steps in contracts/server-actions.md (guard → origin → `manage_write` limit → Zod → service → `updateTag` per outcome tag → redirect `?saved=1`). For now `savePost` accepts an existing image `public_id` text field plus `imageAlt` (data-model.md `Upload.alt`)
+- [X] T033 [US2] Create the pages src/app/manage/posts/page.tsx (list with status filter, title search, pagination), src/app/manage/posts/new/page.tsx and src/app/manage/posts/[id]/page.tsx:
   - an `ActionForm` post form with every field in contracts/server-actions.md `savePost`;
   - a status panel with Publish/Schedule (datetime), Unpublish, Archive and Restore;
   - a Featured toggle;
   - a slug panel;
   - a link to the public article when public;
   - 404 for an unknown or malformed id
-- [ ] T034 [P] [US2] Create src/app/manage/changes/page.tsx: the 100 most recent `content_changes` rows, plus `?entity=&id=` for one item's history, via `listChanges`
-- [ ] T035 [US2] Make sure every save calls `updateTag` for `posts`, `trending`, `post:{id}`, `category:{id}`, `author:{id}`, `tag:{id}` and `topic:{id}` as returned by `tagsFor`. Confirm in the E2E test (T027) that the public page shows the change within 1 minute (FR-015, SC-003)
+- [X] T034 [P] [US2] Create src/app/manage/changes/page.tsx: the 100 most recent `content_changes` rows, plus `?entity=&id=` for one item's history, via `listChanges`
+- [X] T035 [US2] Make sure every save calls `updateTag` for `posts`, `trending`, `post:{id}`, `category:{id}`, `author:{id}`, `tag:{id}` and `topic:{id}` as returned by `tagsFor`. Confirm in the E2E test (T027) that the public page shows the change within 1 minute (FR-015, SC-003)
 
 **Checkpoint**: US1 + US2 make a usable newsroom tool on staging. Images are referenced by existing ID until US4.
 

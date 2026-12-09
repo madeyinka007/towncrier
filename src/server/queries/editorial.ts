@@ -25,6 +25,17 @@ export async function findPostBySlug(slug: string, executor: Executor = db): Pro
   return row ?? null;
 }
 
+/** Feature 003: reads a post and locks its row until the transaction ends (stale-write check). */
+export async function lockPostBySlug(slug: string, executor: Executor): Promise<Post | null> {
+  const [row] = await executor.select().from(posts).where(eq(posts.slug, slug)).for("update");
+  return row ?? null;
+}
+
+export async function lockPostById(id: string, executor: Executor): Promise<Post | null> {
+  const [row] = await executor.select().from(posts).where(eq(posts.id, id)).for("update");
+  return row ?? null;
+}
+
 export async function countPostTags(postId: string, executor: Executor = db): Promise<number> {
   const [row] = await executor
     .select({ n: count() })

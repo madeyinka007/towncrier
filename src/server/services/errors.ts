@@ -28,6 +28,18 @@ export class ConflictError extends Error {
   override name = "ConflictError";
 }
 
+/**
+ * Feature 003 (research.md R-07): the record changed since the editor loaded it. A ConflictError,
+ * so existing handlers still treat it as a conflict; /manage forms show the "changed since you
+ * opened it" banner for this one specifically.
+ */
+export class StaleError extends ConflictError {
+  override name = "StaleError";
+  constructor(what = "This item") {
+    super(`${what} changed since it was loaded.`);
+  }
+}
+
 export class NoVisitorError extends Error {
   override name = "NoVisitorError";
 }
