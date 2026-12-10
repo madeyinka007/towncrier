@@ -21,7 +21,9 @@ import { beginManageAction, type ActionState } from "./guard";
 export function formValues(form: FormData): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, value] of form.entries()) {
-    if (typeof value === "string" && !key.startsWith("$ACTION")) values[key] = value;
+    if (typeof value !== "string" || key.startsWith("$ACTION")) continue;
+    // Repeated fields (checkbox lists) keep every value, one per line.
+    values[key] = key in values ? `${values[key]}\n${value}` : value;
   }
   return values;
 }
@@ -112,7 +114,10 @@ export async function runManageAction(
     if (state.errors?._form === UNEXPECTED) logger.error(`manage.${name}.failed`, { error });
     return state;
   }
-  if (!("redirectTo" in result)) return result;
+  if (!("redirectTo" in result)) {
+    // Every refusal keeps what the editor typed, whichever check refused it.
+    return result.ok ? result : { ...result, values: result.values ?? values };
+  }
   for (const tag of result.tags) updateTag(tag);
   logger.info(`manage.${name}`, {
     outcome: "ok",
