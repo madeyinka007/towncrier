@@ -290,7 +290,9 @@ test.describe("US4 image uploads", () => {
   }) => {
     const title = unique("Upload");
     const id = await createDraft(page, title);
-    await expect(page.getByText(/Current image: .*towncrier\/local\/fake-/)).toBeVisible();
+    const field = page.getByRole("group", { name: "Featured image" });
+    await expect(field.getByText("Current picture")).toBeVisible();
+    await expect(field.locator('img[src*="fake-"]')).toBeAttached();
     await saved(page, () =>
       page.getByRole("form", { name: "Publish" }).getByRole("button", { name: "Publish" }).click(),
     );
@@ -340,7 +342,9 @@ test.describe("US4 image uploads", () => {
       .setInputFiles({ name: "huge.png", mimeType: "image/png", buffer: big });
     await form.getByLabel(/^Alt text/).fill("Too big");
     await form.getByRole("button", { name: "Upload" }).click();
-    await expect(form.getByText(/limit is 10 MB/)).toBeVisible({ timeout: 30_000 });
+    // Refused in the browser the moment it is chosen; the server's own 10 MB check is covered by
+    // src/server/integrations/cloudinary.test.ts.
+    await expect(form.getByText(/images can be up to 10 MB/)).toBeVisible({ timeout: 30_000 });
   });
 
   test("a body image gives a snippet that renders as a figure; unused uploads can be deleted", async ({
@@ -450,5 +454,53 @@ test.describe("post body editor", () => {
       /^Before the chart\.\n\n!\[Spending by department\]\(cloudinary:towncrier\/[a-z]+\/[^)]+\)\n\n$/,
     );
     await expect(panel).toHaveCount(0);
+  });
+});
+
+test.describe("image field", () => {
+  test("shows the chosen picture's details, refuses other formats at once, and can remove and undo", async ({
+    page,
+  }) => {
+    await page.goto("/manage/posts/new");
+    const field = page.getByRole("group", { name: "Featured image" });
+    await expect(field.getByText("Drag a picture here, or click to choose one")).toBeVisible();
+
+    // A GIF is refused the moment it is chosen, before any upload.
+    await field.getByLabel("Image file").setInputFiles({
+      name: "animation.gif",
+      mimeType: "image/gif",
+      buffer: Buffer.from("GIF89a"),
+    });
+    await expect(field.getByRole("alert")).toContainText("isn't a JPG, PNG, WebP or AVIF image");
+
+    // A PNG shows its name, dimensions and size, and a warning that it is small for this spot.
+    await field.getByLabel("Image file").setInputFiles(png("council.png"));
+    await expect(field.getByText("council.png")).toBeVisible();
+    await expect(field.getByText(/1 × 1 px/)).toBeVisible();
+    await expect(field.getByText(/at least 1200 px looks sharpest/)).toBeVisible();
+    await expect(field.getByRole("alert")).toHaveCount(0);
+
+    // Saved: the field now shows the current picture, which can be removed and restored.
+    const title = unique("ImageField");
+    const form = page.getByRole("form", { name: "Post details" });
+    await form.getByLabel(/^Title/).fill(title);
+    await form.getByLabel("Excerpt").fill("Excerpt.");
+    await form.getByLabel("Body (Markdown)").fill("Body.");
+    await form.getByLabel("Section").selectOption("politics");
+    await form.getByLabel("Author").selectOption({ index: 1 });
+    await form.getByLabel(/Image alt text/).fill("A council photo");
+    await saved(page, () => form.getByRole("button", { name: "Create draft" }).click());
+    await expect(field.getByText("Current picture")).toBeVisible();
+    await field.getByRole("button", { name: "Remove" }).click();
+    await expect(
+      field.getByText("The current picture will be removed when you save."),
+    ).toBeVisible();
+    await field.getByRole("button", { name: "Undo remove" }).click();
+    await expect(field.getByText("Current picture")).toBeVisible();
+
+    // Removing and saving clears the picture from the post.
+    await field.getByRole("button", { name: "Remove" }).click();
+    await saved(page, () => form.getByRole("button", { name: "Save changes" }).click());
+    await expect(field.getByText("Drag a picture here, or click to choose one")).toBeVisible();
   });
 });

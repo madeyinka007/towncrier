@@ -109,6 +109,7 @@ export function PostForm({
         current={post.image}
         altName="imageAlt"
         altInitial={post.imageAlt}
+        recommendedWidth={1200}
       />
       <Field name="leadCaption" label="Image caption" initial={post.leadCaption} maxLength={250} />
       <Field

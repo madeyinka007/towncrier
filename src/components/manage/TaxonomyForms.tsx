@@ -77,6 +77,7 @@ export function CategoryForm({
         name="ogImage"
         label="Share image (social previews)"
         current={category.ogImagePublicId}
+        recommendedWidth={1200}
       />
       <SubmitButton>{category.id ? "Save changes" : "Create section"}</SubmitButton>
     </ManageForm>
@@ -292,7 +293,12 @@ export function AuthorForm({
         type="number"
         initial={author.joinedYear ? String(author.joinedYear) : undefined}
       />
-      <ImageField name="photo" label="Photo" current={author.avatarPublicId} />
+      <ImageField
+        name="photo"
+        label="Photo"
+        current={author.avatarPublicId}
+        recommendedWidth={400}
+      />
       <SubmitButton>{author.id ? "Save changes" : "Create author"}</SubmitButton>
     </ManageForm>
   );
