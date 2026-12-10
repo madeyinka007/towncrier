@@ -68,7 +68,10 @@ function frontMatterFrom(
     featured_image_alt: image ? optional(text(form, "imageAlt")) : undefined,
     lead_caption: image ? optional(text(form, "leadCaption")) : undefined,
     tags: list(text(form, "tags")),
-    topics: list(text(form, "topics")),
+    topics: form
+      .getAll("topics")
+      .map((t) => String(t).trim())
+      .filter(Boolean),
     featured,
     seo_title: optional(text(form, "seoTitle")),
     seo_description: optional(text(form, "seoDescription")),

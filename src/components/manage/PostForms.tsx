@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { Field, ManageForm, Select, SubmitButton, type ManageActionState } from "./ActionForm";
 import { ImageField } from "./ImageField";
+import { useManageFormState } from "./ActionForm";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 type Action = (state: ManageActionState, form: FormData) => Promise<ManageActionState>;
@@ -31,6 +33,7 @@ export function PostForm({
   post,
   categories,
   authors,
+  topicOptions,
   previewBody,
   uploadImage,
 }: {
@@ -42,6 +45,8 @@ export function PostForm({
   post: PostFormValues;
   categories: Option[];
   authors: Option[];
+  /** Existing topic names; topics are created under Manage → Topics. */
+  topicOptions: string[];
 }) {
   const isNew = !post.id;
   return (
@@ -97,12 +102,7 @@ export function PostForm({
         initial={post.tags}
         hint="Comma-separated. New tags are created. At least one is needed to publish."
       />
-      <Field
-        name="topics"
-        label="Topics"
-        initial={post.topics}
-        hint="Comma-separated names of existing topics."
-      />
+      <TopicChecklist options={topicOptions} initial={post.topics} />
       <ImageField
         name="image"
         label="Featured image"
@@ -128,6 +128,58 @@ export function PostForm({
       />
       <SubmitButton>{isNew ? "Create draft" : "Save changes"}</SubmitButton>
     </ManageForm>
+  );
+}
+
+/**
+ * Topics as tick-boxes of the topics that exist (a typed name that doesn't exist would refuse the
+ * save). Submits one `topics` value per ticked box; keeps the ticks after a refused save.
+ */
+function TopicChecklist({ options, initial }: { options: string[]; initial?: string }) {
+  const { state } = useManageFormState();
+  const submitted = state && !state.ok ? state.values?.topics : undefined;
+  const error = state && !state.ok ? state.errors?.topics : undefined;
+  const ticked = new Set(
+    (submitted !== undefined ? submitted.split("\n") : (initial ?? "").split(", "))
+      .map((t) => t.trim())
+      .filter(Boolean),
+  );
+  return (
+    <fieldset id="field-topics" className="m-0 flex flex-col gap-8 border-0 p-0">
+      <legend className="type-label mb-6 text-heading">Topics</legend>
+      {options.length ? (
+        <div className="flex flex-wrap gap-x-20 gap-y-8">
+          {options.map((name) => (
+            <label
+              key={`${name}:${ticked.has(name)}`}
+              className="type-body flex items-center gap-8 text-body"
+            >
+              <input
+                type="checkbox"
+                name="topics"
+                value={name}
+                defaultChecked={ticked.has(name)}
+                className="size-16 accent-accent"
+              />
+              {name}
+            </label>
+          ))}
+        </div>
+      ) : (
+        <p className="type-label m-0 text-meta">
+          No topics yet.{" "}
+          <Link href="/manage/topics/new" className="text-accent underline">
+            Create a topic
+          </Link>{" "}
+          to group stories; it&apos;s optional.
+        </p>
+      )}
+      {error ? (
+        <p role="alert" className="type-label m-0 text-accent">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
   );
 }
 

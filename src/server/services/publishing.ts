@@ -110,10 +110,11 @@ export async function savePostContent(input: SavePostInput, ctx: ChangeContext):
       findTopicsByName(fm.topics, tx),
     ]);
     const problems: Record<string, string> = {};
-    if (!categoryId) problems.category = `unknown category "${fm.category}"`;
-    if (!authorId) problems.author = `unknown author "${fm.author}"`;
-    if (topicLookup.missing.length)
-      problems.topics = `unknown topics: ${topicLookup.missing.join(", ")}`;
+    if (!categoryId) problems.category = `There is no section "${fm.category}".`;
+    if (!authorId) problems.author = `There is no author "${fm.author}"; create the author first.`;
+    if (topicLookup.missing.length) {
+      problems.topics = `No topic named ${topicLookup.missing.map((t) => `“${t}”`).join(", ")}; create it under Topics first or leave it out.`;
+    }
     if (Object.keys(problems).length)
       throw new ValidationError("Front-matter refers to missing records.", problems);
 

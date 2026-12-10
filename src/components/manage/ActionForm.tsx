@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useActionState, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useActionState,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { TextField } from "@/components/ui/TextField";
 import { cn } from "@/lib/cn";
 
@@ -21,6 +28,38 @@ export type ManageActionState =
   | null;
 
 type Action = (state: ManageActionState, form: FormData) => Promise<ManageActionState>;
+
+/** Field names as editors see them, for the error summary (unknown names show as they are). */
+const FIELD_LABELS: Record<string, string> = {
+  title: "Title",
+  slug: "Address",
+  excerpt: "Excerpt",
+  body: "Body",
+  category: "Section",
+  author: "Author",
+  tags: "Tags",
+  topics: "Topics",
+  image: "Featured image",
+  imageAlt: "Image alt text",
+  featured_image: "Featured image",
+  featured_image_alt: "Image alt text",
+  leadCaption: "Image caption",
+  seoTitle: "Search title",
+  seoDescription: "Search description",
+  publishAt: "Publish time",
+  name: "Name",
+  description: "Description",
+  navOrder: "Navigation position",
+  keyPost: "Key story",
+  role: "Role",
+  bio: "Bio",
+  joinedYear: "Joined (year)",
+  photo: "Photo",
+  ogImage: "Share image",
+  alt: "Alt text",
+  confirm: "Confirmation",
+  targetId: "Merge into",
+};
 
 const FormState = createContext<{ state: ManageActionState; pending: boolean }>({
   state: null,
@@ -45,6 +84,13 @@ export function ManageForm({
 }) {
   const [state, formAction, pending] = useActionState(action, null);
   const formError = state && !state.ok ? state.errors?._form : undefined;
+  const fieldErrors =
+    state && !state.ok ? Object.entries(state.errors ?? {}).filter(([key]) => key !== "_form") : [];
+  const summary = useRef<HTMLDivElement>(null);
+  // After a refused save, move to the summary so the editor sees why, wherever they clicked.
+  useEffect(() => {
+    if (state && !state.ok) summary.current?.focus();
+  }, [state]);
   return (
     <FormState.Provider value={{ state, pending }}>
       <form
@@ -59,10 +105,33 @@ export function ManageForm({
             are still in the form below.
           </p>
         ) : null}
-        {formError ? (
-          <p role="alert" className="type-body m-0 border border-accent p-12 text-heading">
-            {formError}
-          </p>
+        {formError || fieldErrors.length ? (
+          <div
+            ref={summary}
+            tabIndex={-1}
+            role="alert"
+            className="flex flex-col gap-6 border border-accent p-12 outline-none"
+          >
+            <p className="type-body m-0 text-heading">
+              {formError ?? "This wasn't saved. Fix the following and try again:"}
+            </p>
+            {fieldErrors.length ? (
+              <ul className="type-body m-0 flex flex-col gap-2 pl-20 text-heading">
+                {fieldErrors.map(([key, message]) => (
+                  <li key={key}>
+                    <a
+                      href={`#field-${key}`}
+                      className="inline-flex min-h-[24px] items-center underline"
+                    >
+                      {FIELD_LABELS[key] ?? key}: {message}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : state && !state.ok && state.conflict ? (
+          <div ref={summary} tabIndex={-1} className="outline-none" />
         ) : null}
         {state && state.ok && state.markdown ? (
           <div role="status" className="flex flex-col gap-6">
@@ -216,7 +285,9 @@ export function Checkbox({
 }) {
   const { state } = useManageFormState();
   const submitted = state && !state.ok ? state.values?.[name] : undefined;
-  const checked = submitted !== undefined ? submitted === "true" : Boolean(initial);
+  // A checked box submits "false" (hidden) then "true"; the last value is the box's state.
+  const checked =
+    submitted !== undefined ? submitted.split("\n").at(-1) === "true" : Boolean(initial);
   const id = `field-${name}`;
   return (
     <div className="flex items-center gap-12">

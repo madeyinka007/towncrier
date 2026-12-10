@@ -153,6 +153,11 @@ export async function listCategoryOptions() {
     .orderBy(asc(categories.name));
 }
 
+export async function listTopicNames(): Promise<string[]> {
+  const rows = await db.select({ name: topics.name }).from(topics).orderBy(asc(topics.name));
+  return rows.map((r) => r.name);
+}
+
 export async function listAuthorOptions() {
   return db
     .select({ value: authors.slug, label: authors.name })

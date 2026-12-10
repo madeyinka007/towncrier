@@ -13,7 +13,12 @@ import {
   setPostFeaturedAction,
   unpublishPostAction,
 } from "@/server/actions/manage/posts";
-import { getManagePost, listAuthorOptions, listCategoryOptions } from "@/server/queries/manage";
+import {
+  getManagePost,
+  listAuthorOptions,
+  listCategoryOptions,
+  listTopicNames,
+} from "@/server/queries/manage";
 import { uploadBodyImageAction } from "@/server/actions/manage/images";
 import { previewBodyAction } from "@/server/actions/manage/preview";
 import { requireManage } from "../../require-manage";
@@ -35,10 +40,11 @@ const STATUS_LABEL = {
 export default async function EditPostPage({ params, searchParams }: Props) {
   await requireManage();
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  const [post, categories, authors] = await Promise.all([
+  const [post, categories, authors, topicOptions] = await Promise.all([
     getManagePost(id),
     listCategoryOptions(),
     listAuthorOptions(),
+    listTopicNames(),
   ]);
   if (!post) notFound();
   const version = post.updatedAt.toISOString();
@@ -73,6 +79,7 @@ export default async function EditPostPage({ params, searchParams }: Props) {
           uploadImage={uploadBodyImageAction}
           action={savePost}
           categories={categories}
+          topicOptions={topicOptions}
           authors={authors}
           post={{
             id: post.id,

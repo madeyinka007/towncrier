@@ -325,7 +325,8 @@ test.describe("US4 image uploads", () => {
     });
     await form.getByLabel(/Image alt text/).fill("Alt");
     await form.getByRole("button", { name: "Create draft" }).click();
-    await expect(form.getByText("not a JPG, PNG, WebP or AVIF image")).toBeVisible();
+    // Shown in the summary at the top and next to the field.
+    await expect(form.getByText("not a JPG, PNG, WebP or AVIF image").first()).toBeVisible();
     await expect(form.getByLabel(/^Title/)).toHaveValue(title);
     await expect(form.getByLabel("Excerpt")).toHaveValue("Kept after a failed upload.");
   });
@@ -502,5 +503,43 @@ test.describe("image field", () => {
     await field.getByRole("button", { name: "Remove" }).click();
     await saved(page, () => form.getByRole("button", { name: "Save changes" }).click());
     await expect(field.getByText("Drag a picture here, or click to choose one")).toBeVisible();
+  });
+});
+
+test.describe("post save feedback", () => {
+  test("a refused save shows a focused summary at the top and keeps ticked topics; topics are tick-boxes", async ({
+    page,
+  }) => {
+    const topic = `Topic ${Date.now().toString(36)}`;
+    await page.goto("/manage/topics/new");
+    const topicForm = page.getByRole("form", { name: "Topic details" });
+    await topicForm.getByLabel(/^Name/).fill(topic);
+    await saved(page, () => topicForm.getByRole("button", { name: "Create topic" }).click());
+
+    await page.goto("/manage/posts/new");
+    const form = page.getByRole("form", { name: "Post details" });
+    await form.getByLabel(/^Title/).fill(unique("Feedback"));
+    await form.getByLabel(/^Address/).fill("Not A Valid Address!");
+    await form.getByLabel("Excerpt").fill("Excerpt.");
+    await form.getByLabel("Body (Markdown)").fill("Body.");
+    await form.getByLabel("Section").selectOption("politics");
+    await form.getByLabel("Author").selectOption({ index: 1 });
+    await form.getByRole("group", { name: "Topics" }).getByLabel(topic).check();
+    await form.getByRole("button", { name: "Create draft" }).click();
+
+    const summary = form.getByRole("alert").filter({ hasText: "This wasn't saved" });
+    await expect(summary).toBeVisible();
+    await expect(summary).toBeFocused();
+    await expect(summary.getByRole("link")).toHaveCount(1);
+    await expect(form.getByRole("group", { name: "Topics" }).getByLabel(topic)).toBeChecked();
+
+    await form.getByLabel(/^Address/).fill("");
+    await saved(page, () => form.getByRole("button", { name: "Create draft" }).click());
+    await expect(
+      page
+        .getByRole("form", { name: "Post details" })
+        .getByRole("group", { name: "Topics" })
+        .getByLabel(topic),
+    ).toBeChecked();
   });
 });
