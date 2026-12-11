@@ -72,6 +72,7 @@ export function ImageField({
   altLabel = "Image alt text",
   altInitial,
   altRequired,
+  altHint,
   recommendedWidth,
 }: {
   /** Form field for the file; `${name}Current` carries the existing public_id ("" = removed). */
@@ -83,6 +84,8 @@ export function ImageField({
   altLabel?: string;
   altInitial?: string | null;
   altRequired?: boolean;
+  /** Replaces the default alt-text hint. */
+  altHint?: string;
   /** Warn when a new picture is narrower than this (it may look soft when shown large). */
   recommendedWidth?: number;
 }) {
@@ -316,7 +319,10 @@ export function ImageField({
           initial={altInitial}
           maxLength={200}
           required={altRequired}
-          hint="Describe what the picture shows for readers who can't see it, e.g. “Councillors voting in the chamber”."
+          hint={
+            altHint ??
+            "Describe what the picture shows for readers who can't see it, e.g. “Councillors voting in the chamber”."
+          }
         />
       ) : null}
     </fieldset>

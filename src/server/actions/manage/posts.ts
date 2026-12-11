@@ -1,6 +1,7 @@
 "use server";
 
 import "server-only";
+import { excerptFromMarkdown } from "@/lib/excerpt";
 import { notFound } from "next/navigation";
 import { getManagePost, type ManagePost } from "@/server/queries/manage";
 import { ValidationError } from "@/server/services/errors";
@@ -58,14 +59,18 @@ function frontMatterFrom(
   featured: boolean,
   image: string | undefined,
 ): { ok: true; fm: PostFrontMatter; body: string } | { ok: false; errors: Record<string, string> } {
+  const body = typeof form.get("body") === "string" ? String(form.get("body")) : "";
+  const title = text(form, "title");
   const parsed = postFrontMatter.safeParse({
-    title: text(form, "title"),
+    title,
     slug: optional(text(form, "slug")),
-    excerpt: text(form, "excerpt"),
+    // Optional on the form: taken from the body when left empty.
+    excerpt: text(form, "excerpt") || excerptFromMarkdown(body),
     category: text(form, "category"),
     author: text(form, "author"),
     featured_image: image,
-    featured_image_alt: image ? optional(text(form, "imageAlt")) : undefined,
+    // Optional on the form: the post title describes the image when no alt text is given.
+    featured_image_alt: image ? optional(text(form, "imageAlt")) || optional(title) : undefined,
     lead_caption: image ? optional(text(form, "leadCaption")) : undefined,
     tags: list(text(form, "tags")),
     topics: form
@@ -77,7 +82,6 @@ function frontMatterFrom(
     seo_description: optional(text(form, "seoDescription")),
   });
   if (!parsed.success) return { ok: false, errors: zodFieldErrors(parsed.error.issues, FIELDS) };
-  const body = typeof form.get("body") === "string" ? String(form.get("body")) : "";
   if (!body.trim()) return { ok: false, errors: { body: "Required." } };
   return { ok: true, fm: parsed.data, body };
 }
