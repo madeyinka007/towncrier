@@ -79,6 +79,27 @@ test.describe("US2 manage posts", () => {
     await expect(page.getByRole("link", { name: title }).first()).toBeVisible();
   });
 
+  test("excerpt and alt text are optional: taken from the body and the title", async ({ page }) => {
+    const title = unique("Defaults");
+    await page.goto("/manage/posts/new");
+    const form = page.getByRole("form", { name: "Post details" });
+    await form.getByLabel(/^Title/).fill(title);
+    await form
+      .getByLabel("Body (Markdown)")
+      .fill(`The **council** met on ${title}.\n\nSecond paragraph.`);
+    await form.getByLabel("Section").selectOption("politics");
+    await form.getByLabel("Author").selectOption({ index: 1 });
+    await form.getByLabel("Tags").fill("E2E");
+    await form.getByLabel("Image file").setInputFiles(png());
+    await form.getByRole("button", { name: "Create draft" }).click();
+    await expect(page).toHaveURL(/\/manage\/posts\/[0-9a-f-]{36}\?saved=[0-9a-z]+$/);
+    const saved = page.getByRole("form", { name: "Post details" });
+    await expect(saved.getByLabel("Excerpt")).toHaveValue(
+      `The council met on ${title}. Second paragraph.`,
+    );
+    await expect(saved.getByLabel(/Image alt text/)).toHaveValue(title);
+  });
+
   test("publishing is refused while required fields are missing, naming them (FR-010)", async ({
     page,
   }) => {

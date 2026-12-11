@@ -230,7 +230,14 @@ export async function publishPost(
         `"${slug}" is ${post.status}; only drafts can be published (restore archived posts first).`,
       );
     }
-    const missing = missingForPublish({ ...post, tagCount: await countPostTags(post.id, tx) });
+    // Posts saved with an image but no alt text use the title (feature 003 follow-up).
+    const altFallback =
+      post.featuredImagePublicId && !post.featuredImageAlt?.trim() ? post.title : undefined;
+    const missing = missingForPublish({
+      ...post,
+      featuredImageAlt: altFallback ?? post.featuredImageAlt,
+      tagCount: await countPostTags(post.id, tx),
+    });
     if (missing.length) {
       throw new ValidationError(
         `Cannot publish "${slug}": missing ${missing.join(", ")}.`,
@@ -238,7 +245,15 @@ export async function publishPost(
       );
     }
     const publishedAt = at ?? now;
-    const updated = await updatePost(post.id, { status: "published", publishedAt }, tx);
+    const updated = await updatePost(
+      post.id,
+      {
+        status: "published",
+        publishedAt,
+        ...(altFallback ? { featuredImageAlt: altFallback } : {}),
+      },
+      tx,
+    );
     const scheduled = publishedAt.getTime() > now.getTime();
     const when = scheduled ? `scheduled for ${publishedAt.toISOString()}` : "published now";
     await recordChange(

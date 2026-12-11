@@ -66,7 +66,7 @@ export function PostForm({
         name="excerpt"
         label="Excerpt"
         initial={post.excerpt}
-        required
+        hint="Optional. Left empty, the opening of the body is used."
         maxLength={200}
         multiline
         rows={2}
@@ -109,6 +109,7 @@ export function PostForm({
         current={post.image}
         altName="imageAlt"
         altInitial={post.imageAlt}
+        altHint="Optional; the post title is used when empty. Better: describe what the picture shows."
         recommendedWidth={1200}
       />
       <Field name="leadCaption" label="Image caption" initial={post.leadCaption} maxLength={250} />
